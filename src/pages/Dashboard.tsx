@@ -17,7 +17,8 @@ export default function Dashboard() {
       const term = searchTerm.toLowerCase();
       const name = String(emp.FullName || '').toLowerCase();
       const id = String(emp.EmployeeID || '').toLowerCase();
-      return name.includes(term) || id.includes(term);
+      const slNo = String(emp.SlNo || '').toLowerCase();
+      return name.includes(term) || id.includes(term) || slNo.includes(term);
     });
   }, [employees, searchTerm]);
 
