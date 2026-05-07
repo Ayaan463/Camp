@@ -1,0 +1,172 @@
+import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { X, Save, Activity, Ruler } from 'lucide-react';
+import type { Employee } from '../types';
+
+interface MedicalRecordModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  employee: Employee | null;
+  onSave: (employee: Employee) => Promise<void>;
+  isNew?: boolean;
+  isAdmin?: boolean;
+}
+
+export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, isNew, isAdmin }: MedicalRecordModalProps) {
+  const [formData, setFormData] = useState<Partial<Employee>>(employee || {});
+  const [loading, setLoading] = useState(false);
+
+  React.useEffect(() => {
+    if (employee) {
+      setFormData(employee);
+    } else {
+      setFormData({});
+    }
+  }, [employee]);
+
+  if (!isOpen) return null;
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    await onSave(formData as Employee);
+    setLoading(false);
+  };
+
+  return (
+    <AnimatePresence>
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.95 }}
+          className="bg-white rounded-xl shadow-2xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]"
+        >
+          <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-teal-50">
+            <h2 className="text-xl font-semibold text-teal-900">
+              {isNew ? 'New Medical Record' : 'Edit Medical Record'}
+            </h2>
+            <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition-colors">
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="p-6 overflow-y-auto flex-1 custom-scrollbar">
+            <form id="medical-form" onSubmit={handleSubmit} className="space-y-8">
+              
+              <section>
+                <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-4 border-b pb-2">Identity Details</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Employee ID</label>
+                    <input type="text" name="EmployeeID" value={formData.EmployeeID || ''} disabled={!isNew && !isAdmin} onChange={handleChange} className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:bg-slate-50 disabled:text-slate-500" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
+                    <input type="text" name="FullName" value={formData.FullName || ''} disabled={!isNew && !isAdmin} onChange={handleChange} className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:bg-slate-50 disabled:text-slate-500" />
+                  </div>
+                </div>
+              </section>
+
+              <section>
+                <div className="flex items-center gap-2 mb-4 border-b pb-2">
+                  <Ruler className="w-4 h-4 text-teal-600" />
+                  <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Physical Metrics</h3>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Height (cm)</label>
+                    <input type="text" name="Height" value={formData.Height || ''} onChange={handleChange} className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-500" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Weight (kg)</label>
+                    <input type="text" name="Weight" value={formData.Weight || ''} onChange={handleChange} className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-500" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Blood Pressure</label>
+                    <input type="text" name="BP" value={formData.BP || ''} onChange={handleChange} placeholder="120/80" className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-500" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Pulse</label>
+                    <input type="text" name="Pulse" value={formData.Pulse || ''} onChange={handleChange} placeholder="72" className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-500" />
+                  </div>
+                </div>
+              </section>
+
+              <section>
+                <div className="flex items-center gap-2 mb-4 border-b pb-2">
+                  <Activity className="w-4 h-4 text-teal-600" />
+                  <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Lab Tests & Readings</h3>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  {['BloodTest', 'UrineTest', 'StoolTest', 'Audiometry', 'Spirometry', 'ECG', 'Xray'].map((testName) => (
+                    <div key={testName} className={testName === 'Xray' ? "sm:col-span-2" : ""}>
+                      <label className="block text-sm font-medium text-slate-700 mb-2">
+                        {testName.replace(/([A-Z])/g, ' $1').trim()}
+                      </label>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setFormData({ ...formData, [testName]: 'Done' })}
+                          className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                            formData[testName as keyof Employee] === 'Done'
+                              ? 'bg-teal-600 text-white shadow-md scale-[1.02]'
+                              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                          }`}
+                        >
+                          Done
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setFormData({ ...formData, [testName]: 'Not Done' })}
+                          className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                            formData[testName as keyof Employee] === 'Not Done'
+                              ? 'bg-red-500 text-white shadow-md scale-[1.02]'
+                              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                          }`}
+                        >
+                          Not Done
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section>
+                <div className="flex items-center gap-2 mb-4 border-b pb-2 mt-8">
+                  <Activity className="w-4 h-4 text-teal-600" />
+                  <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Doctor Consultation</h3>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Consultation Notes</label>
+                  <textarea
+                    name="DoctorConsultation"
+                    value={formData.DoctorConsultation || ''}
+                    onChange={handleChange}
+                    rows={4}
+                    placeholder="Enter doctor's notes, prescriptions, and consultation details here..."
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500 custom-scrollbar resize-y"
+                  />
+                </div>
+              </section>
+
+            </form>
+          </div>
+
+          <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-3">
+            <button type="button" onClick={onClose} className="px-4 py-2 text-slate-600 hover:text-slate-800 font-medium transition-colors">Cancel</button>
+            <button type="submit" form="medical-form" disabled={loading} className="bg-teal-600 hover:bg-teal-700 text-white px-6 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 disabled:opacity-70">
+              {loading ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Save className="w-4 h-4" />}
+              Save Record
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    </AnimatePresence>
+  );
+}

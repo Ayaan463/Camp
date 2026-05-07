@@ -1,0 +1,34 @@
+export interface SystemUser {
+  EmployeeID: string;
+  FullName: string;
+  Email: string;
+  Role: 'Admin' | 'Employee';
+  Timestamp?: string;
+}
+
+export interface Employee {
+  EmployeeID: string;
+  FullName: string;
+  Email: string;
+  UpdatedBy?: string;
+  BloodTest?: string;
+  UrineTest?: string;
+  StoolTest?: string;
+  Audiometry?: string;
+  Spirometry?: string;
+  ECG?: string;
+  Xray?: string;
+  Height?: string;
+  Weight?: string;
+  BP?: string;
+  Pulse?: string;
+  DoctorConsultation?: string;
+  Timestamp?: string;
+}
+
+export interface ApiResponse<T> {
+  data?: T;
+  success?: boolean;
+  message?: string;
+  error?: string;
+}
