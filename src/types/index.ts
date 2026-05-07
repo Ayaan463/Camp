@@ -8,6 +8,7 @@ export interface SystemUser {
 
 export interface Employee {
   EmployeeID: string;
+  SlNo?: string;
   FullName: string;
   Email: string;
   UpdatedBy?: string;

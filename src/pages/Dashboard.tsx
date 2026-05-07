@@ -82,7 +82,8 @@ export default function Dashboard() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 text-sm font-semibold uppercase tracking-wider">
-                  <th className="p-4 pl-6">ID</th>
+                  <th className="p-4 pl-6 w-20">Sl No</th>
+                  <th className="p-4">ID</th>
                   <th className="p-4">Attendee Name</th>
                 </tr>
               </thead>
@@ -90,13 +91,14 @@ export default function Dashboard() {
                 {filteredEmployees.length > 0 ? (
                   filteredEmployees.map((emp, idx) => (
                     <motion.tr onClick={() => handleEdit(emp)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: idx * 0.05 }} key={emp.EmployeeID || idx} className="hover:bg-teal-50/50 transition-colors group cursor-pointer">
-                      <td className="p-4 pl-6 font-medium text-slate-900">{emp.EmployeeID}</td>
+                      <td className="p-4 pl-6 font-semibold text-teal-600">{emp.SlNo || '-'}</td>
+                      <td className="p-4 font-medium text-slate-900">{emp.EmployeeID}</td>
                       <td className="p-4 text-slate-700">{emp.FullName}</td>
                     </motion.tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={2} className="p-8 text-center text-slate-500">No attendees found. Try refreshing or paste data into the MedicalRecords Google Sheet.</td>
+                    <td colSpan={3} className="p-8 text-center text-slate-500">No attendees found. Try refreshing or paste data into the MedicalRecords Google Sheet.</td>
                   </tr>
                 )}
               </tbody>

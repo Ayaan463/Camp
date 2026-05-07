@@ -13,7 +13,7 @@ function initSheets() {
   const recordsHeaders = [
     "EmployeeID", "FullName", "Email", "UpdatedBy", 
     "BloodTest", "UrineTest", "StoolTest", "Audiometry", "Spirometry", 
-    "ECG", "Xray", "Height", "Weight", "BP", "Pulse", "DoctorConsultation", "Timestamp"
+    "ECG", "Xray", "Height", "Weight", "BP", "Pulse", "DoctorConsultation", "Timestamp", "SlNo"
   ];
   setupHeaders(recordsSheet, recordsHeaders);
 
