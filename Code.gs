@@ -23,7 +23,7 @@ function initSheets() {
     usersSheet = ss.insertSheet(USERS_SHEET);
   }
   const usersHeaders = [
-    "EmployeeID", "FullName", "Email", "Role", "Timestamp"git add .
+    "EmployeeID", "FullName", "Email", "Role", "Timestamp"
   ];
   setupHeaders(usersSheet, usersHeaders);
 }
