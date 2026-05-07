@@ -10,6 +10,9 @@ export interface Employee {
   EmployeeID: string;
   SlNo?: string;
   FullName: string;
+  Department?: string;
+  Age?: string;
+  Gender?: string;
   Email: string;
   UpdatedBy?: string;
   BloodTest?: string;

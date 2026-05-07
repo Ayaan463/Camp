@@ -88,6 +88,23 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
                     <label className="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
                     <input type="text" name="FullName" value={formData.FullName || ''} disabled={!isNew && !isAdmin} onChange={handleChange} className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:bg-slate-50 disabled:text-slate-500" />
                   </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Department</label>
+                    <input type="text" name="Department" value={formData.Department || ''} disabled={!isAdmin} onChange={handleChange} className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:bg-slate-50 disabled:text-slate-500" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Age</label>
+                    <input type="text" name="Age" value={formData.Age || ''} onChange={handleChange} className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Gender</label>
+                    <select name="Gender" value={formData.Gender || ''} onChange={(e: any) => handleChange(e)} className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500 bg-white">
+                      <option value="">Select Gender</option>
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
                 </div>
               </section>
 
