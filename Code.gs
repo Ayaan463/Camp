@@ -120,16 +120,24 @@ function handleSaveRow(sheet, payload) {
   
   payload.Timestamp = new Date().toISOString();
   
-  const rowData = headers.map(header => {
-    return payload.hasOwnProperty(header) ? payload[header] : "";
-  });
-  
   if (rowIndexToUpdate > -1) {
-    // Update existing row
-    sheet.getRange(rowIndexToUpdate, 1, 1, rowData.length).setValues([rowData]);
-    return buildResponse({ success: true, message: "Row updated" }, 200);
+    // Smart merge for updating existing row
+    const existingRow = dataRange[rowIndexToUpdate - 1]; // dataRange is 0-indexed
+    const newRow = existingRow.map((existingVal, index) => {
+      const header = headers[index];
+      if (payload.hasOwnProperty(header)) {
+        return payload[header];
+      }
+      return existingVal;
+    });
+    
+    sheet.getRange(rowIndexToUpdate, 1, 1, newRow.length).setValues([newRow]);
+    return buildResponse({ success: true, message: "Row updated partially" }, 200);
   } else {
     // Add new row
+    const rowData = headers.map(header => {
+      return payload.hasOwnProperty(header) ? payload[header] : "";
+    });
     sheet.appendRow(rowData);
     return buildResponse({ success: true, message: "Row added" }, 200);
   }

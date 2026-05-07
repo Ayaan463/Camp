@@ -33,7 +33,22 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    await onSave(formData as Employee);
+
+    const changedFields: Partial<Employee> = {};
+    if (employee) {
+      for (const key in formData) {
+        if (formData[key as keyof Employee] !== employee[key as keyof Employee]) {
+          changedFields[key as keyof Employee] = formData[key as keyof Employee] as any;
+        }
+      }
+    } else {
+      Object.assign(changedFields, formData);
+    }
+    
+    // Always include EmployeeID so the backend can find the record
+    changedFields.EmployeeID = formData.EmployeeID;
+
+    await onSave(changedFields as Employee);
     setLoading(false);
   };
 
