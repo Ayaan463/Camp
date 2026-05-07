@@ -19,6 +19,30 @@ export default function Dashboard() {
     });
   }, [employees, searchTerm]);
 
+  const testStats = useMemo(() => {
+    const stats = {
+      BloodTest: 0,
+      UrineTest: 0,
+      StoolTest: 0,
+      Audiometry: 0,
+      Spirometry: 0,
+      ECG: 0,
+      Xray: 0,
+    };
+    
+    employees.forEach(emp => {
+      if (emp.BloodTest === 'Done') stats.BloodTest++;
+      if (emp.UrineTest === 'Done') stats.UrineTest++;
+      if (emp.StoolTest === 'Done') stats.StoolTest++;
+      if (emp.Audiometry === 'Done') stats.Audiometry++;
+      if (emp.Spirometry === 'Done') stats.Spirometry++;
+      if (emp.ECG === 'Done') stats.ECG++;
+      if (emp.Xray === 'Done') stats.Xray++;
+    });
+    
+    return stats;
+  }, [employees]);
+
   const handleEdit = (employee: Employee) => {
     setSelectedEmployee(employee);
     setIsModalOpen(true);
@@ -60,7 +84,28 @@ export default function Dashboard() {
       </nav>
 
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        {/* Statistics Widget */}
+        <div className="mb-8">
+          <h2 className="text-lg font-semibold text-slate-800 mb-4">Test Completion Overview</h2>
+          <div className="flex gap-4 overflow-x-auto pb-4 custom-scrollbar">
+            {Object.entries(testStats).map(([key, count]) => {
+              const name = key.replace(/([A-Z])/g, ' $1').trim();
+              const percentage = employees.length > 0 ? Math.round((count / employees.length) * 100) : 0;
+              return (
+                <div key={key} className="bg-white min-w-[200px] flex-shrink-0 p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col">
+                  <div className="text-sm font-medium text-slate-500 mb-1">{name}</div>
+                  <div className="text-2xl font-bold text-slate-800 mb-2">{count} <span className="text-sm font-normal text-slate-400">/ {employees.length}</span></div>
+                  <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                    <div className="bg-teal-500 h-full transition-all duration-500" style={{ width: `${percentage}%` }}></div>
+                  </div>
+                  <div className="text-xs text-right mt-1 font-medium text-teal-600">{percentage}%</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Attendee Board</h1>
             <p className="text-slate-500 mt-1 text-sm">Manage and update medical records</p>
