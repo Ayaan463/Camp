@@ -15,7 +15,9 @@ export default function Dashboard() {
   const filteredEmployees = useMemo(() => {
     return employees.filter(emp => {
       const term = searchTerm.toLowerCase();
-      return emp.FullName?.toLowerCase().includes(term) || emp.EmployeeID?.toLowerCase().includes(term);
+      const name = String(emp.FullName || '').toLowerCase();
+      const id = String(emp.EmployeeID || '').toLowerCase();
+      return name.includes(term) || id.includes(term);
     });
   }, [employees, searchTerm]);
 
