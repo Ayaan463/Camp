@@ -150,6 +150,58 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
               <section>
                 <div className="flex items-center gap-2 mb-4 border-b pb-2 mt-8">
                   <Activity className="w-4 h-4 text-teal-600" />
+                  <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Laboratory investigation</h3>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  {['BloodTest', 'UrineTest', 'SputumTest', 'StoolTest', 'Spirometry', 'ECG', 'Xray', 'Vaccine'].map((testName) => {
+                    const isSpecimen = ['BloodTest', 'UrineTest', 'SputumTest', 'StoolTest'].includes(testName);
+                    const positiveText = isSpecimen ? 'Collected' : 'Done';
+                    const negativeText = 'N/A';
+                    
+                    let displayName = testName.replace(/([A-Z])/g, ' $1').trim();
+                    if (testName === 'BloodTest') displayName = 'Blood Examination';
+                    if (testName === 'UrineTest') displayName = 'Urine Examination';
+                    if (testName === 'SputumTest') displayName = 'Sputum Examination';
+                    if (testName === 'StoolTest') displayName = 'Stool Examination';
+                    
+                    return (
+                      <div key={testName}>
+                        <label className="block text-sm font-medium text-slate-700 mb-2">
+                          {displayName}
+                        </label>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setFormData({ ...formData, [testName]: positiveText })}
+                            className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                              formData[testName as keyof Employee] === positiveText
+                                ? 'bg-teal-600 text-white shadow-md scale-[1.02]'
+                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                            }`}
+                          >
+                            {positiveText}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setFormData({ ...formData, [testName]: negativeText })}
+                            className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                              formData[testName as keyof Employee] === negativeText
+                                ? 'bg-red-500 text-white shadow-md scale-[1.02]'
+                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                            }`}
+                          >
+                            {negativeText}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <section>
+                <div className="flex items-center gap-2 mb-4 border-b pb-2 mt-8">
+                  <Activity className="w-4 h-4 text-teal-600" />
                   <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Visual Screening</h3>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -232,58 +284,6 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
                       </button>
                     </div>
                   </div>
-                </div>
-              </section>
-
-              <section>
-                <div className="flex items-center gap-2 mb-4 border-b pb-2 mt-8">
-                  <Activity className="w-4 h-4 text-teal-600" />
-                  <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Laboratory investigation</h3>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                  {['BloodTest', 'UrineTest', 'SputumTest', 'StoolTest', 'Spirometry', 'ECG', 'Xray', 'Vaccine'].map((testName) => {
-                    const isSpecimen = ['BloodTest', 'UrineTest', 'SputumTest', 'StoolTest'].includes(testName);
-                    const positiveText = isSpecimen ? 'Collected' : 'Done';
-                    const negativeText = 'N/A';
-                    
-                    let displayName = testName.replace(/([A-Z])/g, ' $1').trim();
-                    if (testName === 'BloodTest') displayName = 'Blood Examination';
-                    if (testName === 'UrineTest') displayName = 'Urine Examination';
-                    if (testName === 'SputumTest') displayName = 'Sputum Examination';
-                    if (testName === 'StoolTest') displayName = 'Stool Examination';
-                    
-                    return (
-                      <div key={testName}>
-                        <label className="block text-sm font-medium text-slate-700 mb-2">
-                          {displayName}
-                        </label>
-                        <div className="flex gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setFormData({ ...formData, [testName]: positiveText })}
-                            className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                              formData[testName as keyof Employee] === positiveText
-                                ? 'bg-teal-600 text-white shadow-md scale-[1.02]'
-                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                            }`}
-                          >
-                            {positiveText}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setFormData({ ...formData, [testName]: negativeText })}
-                            className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                              formData[testName as keyof Employee] === negativeText
-                                ? 'bg-red-500 text-white shadow-md scale-[1.02]'
-                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                            }`}
-                          >
-                            {negativeText}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
                 </div>
               </section>
 
