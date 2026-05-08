@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Search, LogOut, Plus, RefreshCw } from 'lucide-react';
+import { Search, LogOut, Plus, RefreshCw, HeartPulse } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import MedicalRecordModal from '../components/MedicalRecordModal';
@@ -78,10 +78,10 @@ export default function Dashboard() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center gap-2">
-              <div className="bg-teal-600 p-2 rounded-lg">
-                <Plus className="w-5 h-5 text-white" />
+              <div className="bg-gradient-to-br from-teal-500 to-emerald-600 p-2 rounded-xl shadow-lg shadow-teal-500/20">
+                <HeartPulse className="w-6 h-6 text-white" />
               </div>
-              <span className="font-bold text-xl text-slate-800">MedCamp</span>
+              <span className="font-bold text-xl bg-gradient-to-r from-teal-800 to-emerald-600 bg-clip-text text-transparent tracking-tight">MedCamp</span>
             </div>
             <div className="flex items-center gap-4">
               <div className="text-right hidden sm:block">

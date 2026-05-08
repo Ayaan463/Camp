@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Stethoscope, LogIn, UserPlus } from 'lucide-react';
+import { HeartPulse, LogIn, UserPlus } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 
@@ -57,13 +57,13 @@ export default function Login() {
         <div className="absolute top-0 left-0 w-full h-2 bg-teal-500" />
         
         <div className="flex flex-col items-center mb-8">
-          <div className="bg-teal-100 p-4 rounded-full mb-4">
-            <Stethoscope className="w-8 h-8 text-teal-600" />
+          <div className="bg-gradient-to-br from-teal-500 to-emerald-600 p-5 rounded-2xl shadow-xl shadow-teal-500/30 mb-6">
+            <HeartPulse className="w-10 h-10 text-white" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-800 text-center">
-            Medical Camp<br/>Management System
+          <h1 className="text-3xl font-bold bg-gradient-to-r from-teal-800 to-emerald-600 bg-clip-text text-transparent text-center tracking-tight leading-tight">
+            Medical Camp<br/>Management
           </h1>
-          <p className="text-slate-500 mt-2 text-sm text-center">
+          <p className="text-slate-500 mt-3 text-sm text-center">
             Secure entry for medical staff and administration.
           </p>
         </div>
