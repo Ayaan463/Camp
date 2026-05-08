@@ -17,6 +17,7 @@ export interface Employee {
   UpdatedBy?: string;
   BloodTest?: string;
   UrineTest?: string;
+  SputumTest?: string;
   StoolTest?: string;
   Audiometry?: string;
   Spirometry?: string;

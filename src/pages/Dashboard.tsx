@@ -27,6 +27,7 @@ export default function Dashboard() {
     const stats = {
       BloodTest: 0,
       UrineTest: 0,
+      SputumTest: 0,
       StoolTest: 0,
       Audiometry: 0,
       Spirometry: 0,
@@ -36,9 +37,10 @@ export default function Dashboard() {
     };
     
     employees.forEach(emp => {
-      if (emp.BloodTest === 'Done') stats.BloodTest++;
-      if (emp.UrineTest === 'Done') stats.UrineTest++;
-      if (emp.StoolTest === 'Done') stats.StoolTest++;
+      if (emp.BloodTest === 'Done' || emp.BloodTest === 'Collected') stats.BloodTest++;
+      if (emp.UrineTest === 'Done' || emp.UrineTest === 'Collected') stats.UrineTest++;
+      if (emp.SputumTest === 'Done' || emp.SputumTest === 'Collected') stats.SputumTest++;
+      if (emp.StoolTest === 'Done' || emp.StoolTest === 'Collected') stats.StoolTest++;
       if (emp.Audiometry === 'Done') stats.Audiometry++;
       if (emp.Spirometry === 'Done') stats.Spirometry++;
       if (emp.ECG === 'Done') stats.ECG++;
