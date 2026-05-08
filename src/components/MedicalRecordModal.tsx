@@ -206,7 +206,7 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
                     <input type="text" name="AudiometryLeftEar" value={formData.AudiometryLeftEar || ''} onChange={handleChange} className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-500" />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="block text-sm font-medium text-slate-700 mb-2">Deaf or not</label>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Deaf</label>
                     <div className="flex gap-2 max-w-md">
                       <button
                         type="button"
