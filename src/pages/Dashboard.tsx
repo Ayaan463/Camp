@@ -10,6 +10,7 @@ export default function Dashboard() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
+  const [isNewRecord, setIsNewRecord] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const filteredEmployees = useMemo(() => {
@@ -50,6 +51,7 @@ export default function Dashboard() {
 
   const handleEdit = (employee: Employee) => {
     setSelectedEmployee(employee);
+    setIsNewRecord(false);
     setIsModalOpen(true);
   };
 
@@ -117,6 +119,16 @@ export default function Dashboard() {
           </div>
           
           <div className="flex items-center gap-3 w-full sm:w-auto">
+            {user?.Role === 'Admin' && (
+              <button onClick={() => {
+                setSelectedEmployee(null);
+                setIsNewRecord(true);
+                setIsModalOpen(true);
+              }} className="p-2.5 bg-teal-600 text-white hover:bg-teal-700 rounded-lg shadow-sm transition-all flex items-center gap-2 font-medium shrink-0">
+                <Plus className="w-5 h-5" />
+                <span className="hidden sm:inline">Add Registration</span>
+              </button>
+            )}
             <div className="relative flex-1 sm:w-80">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
               <input type="text" placeholder="Search by Name or ID..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-sm transition-shadow" />
@@ -157,8 +169,8 @@ export default function Dashboard() {
         </motion.div>
       </main>
 
-      {isModalOpen && selectedEmployee && (
-        <MedicalRecordModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} employee={selectedEmployee} onSave={handleSave} isNew={false} isAdmin={user?.Role === 'Admin'} />
+      {isModalOpen && (
+        <MedicalRecordModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} employee={selectedEmployee} onSave={handleSave} isNew={isNewRecord} isAdmin={user?.Role === 'Admin'} />
       )}
     </div>
   );
