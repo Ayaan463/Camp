@@ -25,6 +25,7 @@ export interface Employee {
   Xray?: string;
   VisionLeftEye?: string;
   VisionRightEye?: string;
+  ColorBlindness?: string;
   Vaccine?: string;
   Height?: string;
   Weight?: string;

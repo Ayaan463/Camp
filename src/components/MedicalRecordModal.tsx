@@ -161,6 +161,33 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
                     <label className="block text-sm font-medium text-slate-700 mb-1">Vision (Right Eye)</label>
                     <input type="text" name="VisionRightEye" value={formData.VisionRightEye || ''} onChange={handleChange} placeholder="e.g. 6/6" className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-500" />
                   </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Color Blindness</label>
+                    <div className="flex gap-2 max-w-md">
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, ColorBlindness: 'Normal' })}
+                        className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                          formData.ColorBlindness === 'Normal'
+                            ? 'bg-teal-600 text-white shadow-md scale-[1.02]'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        Normal
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, ColorBlindness: 'Abnormal' })}
+                        className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                          formData.ColorBlindness === 'Abnormal'
+                            ? 'bg-red-500 text-white shadow-md scale-[1.02]'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        Abnormal
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </section>
 

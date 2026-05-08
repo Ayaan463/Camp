@@ -33,6 +33,7 @@ export default function Dashboard() {
       Spirometry: 0,
       ECG: 0,
       Xray: 0,
+      ColorBlindness: 0,
       Vaccine: 0,
     };
     
@@ -45,6 +46,7 @@ export default function Dashboard() {
       if (emp.Spirometry === 'Done') stats.Spirometry++;
       if (emp.ECG === 'Done') stats.ECG++;
       if (emp.Xray === 'Done') stats.Xray++;
+      if (emp.ColorBlindness === 'Normal' || emp.ColorBlindness === 'Abnormal') stats.ColorBlindness++;
       if (emp.Vaccine === 'Done') stats.Vaccine++;
     });
     
