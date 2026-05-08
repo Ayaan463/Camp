@@ -130,6 +130,14 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
                     <label className="block text-sm font-medium text-slate-700 mb-1">Pulse</label>
                     <input type="text" name="Pulse" value={formData.Pulse || ''} onChange={handleChange} placeholder="72" className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-500" />
                   </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Vision (Left Eye)</label>
+                    <input type="text" name="VisionLeftEye" value={formData.VisionLeftEye || ''} onChange={handleChange} placeholder="e.g. 6/6" className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-500" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Vision (Right Eye)</label>
+                    <input type="text" name="VisionRightEye" value={formData.VisionRightEye || ''} onChange={handleChange} placeholder="e.g. 6/6" className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-500" />
+                  </div>
                 </div>
               </section>
 
@@ -139,8 +147,8 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
                   <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Lab Tests & Readings</h3>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                  {['BloodTest', 'UrineTest', 'StoolTest', 'Audiometry', 'Spirometry', 'ECG', 'Xray'].map((testName) => (
-                    <div key={testName} className={testName === 'Xray' ? "sm:col-span-2" : ""}>
+                  {['BloodTest', 'UrineTest', 'StoolTest', 'Audiometry', 'Spirometry', 'ECG', 'Xray', 'Vaccine'].map((testName) => (
+                    <div key={testName} className={testName === 'Xray' || testName === 'Vaccine' ? "sm:col-span-1" : ""}>
                       <label className="block text-sm font-medium text-slate-700 mb-2">
                         {testName.replace(/([A-Z])/g, ' $1').trim()}
                       </label>

@@ -22,6 +22,9 @@ export interface Employee {
   Spirometry?: string;
   ECG?: string;
   Xray?: string;
+  VisionLeftEye?: string;
+  VisionRightEye?: string;
+  Vaccine?: string;
   Height?: string;
   Weight?: string;
   BP?: string;
