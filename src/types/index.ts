@@ -19,7 +19,9 @@ export interface Employee {
   UrineTest?: string;
   SputumTest?: string;
   StoolTest?: string;
-  Audiometry?: string;
+  AudiometryRightEar?: string;
+  AudiometryLeftEar?: string;
+  Deaf?: string;
   Spirometry?: string;
   ECG?: string;
   Xray?: string;

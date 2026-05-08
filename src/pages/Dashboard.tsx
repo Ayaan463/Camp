@@ -42,7 +42,7 @@ export default function Dashboard() {
       if (emp.UrineTest === 'Done' || emp.UrineTest === 'Collected') stats.UrineTest++;
       if (emp.SputumTest === 'Done' || emp.SputumTest === 'Collected') stats.SputumTest++;
       if (emp.StoolTest === 'Done' || emp.StoolTest === 'Collected') stats.StoolTest++;
-      if (emp.Audiometry === 'Done') stats.Audiometry++;
+      if (emp.AudiometryRightEar || emp.AudiometryLeftEar || emp.Deaf) stats.Audiometry++;
       if (emp.Spirometry === 'Done') stats.Spirometry++;
       if (emp.ECG === 'Done') stats.ECG++;
       if (emp.Xray === 'Done') stats.Xray++;

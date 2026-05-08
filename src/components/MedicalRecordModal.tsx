@@ -194,10 +194,54 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
               <section>
                 <div className="flex items-center gap-2 mb-4 border-b pb-2 mt-8">
                   <Activity className="w-4 h-4 text-teal-600" />
+                  <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Audiometry Test</h3>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Right Ear</label>
+                    <input type="text" name="AudiometryRightEar" value={formData.AudiometryRightEar || ''} onChange={handleChange} className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-500" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Left Ear</label>
+                    <input type="text" name="AudiometryLeftEar" value={formData.AudiometryLeftEar || ''} onChange={handleChange} className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-500" />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Deaf or not</label>
+                    <div className="flex gap-2 max-w-md">
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, Deaf: 'Yes' })}
+                        className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                          formData.Deaf === 'Yes'
+                            ? 'bg-red-500 text-white shadow-md scale-[1.02]'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        Yes
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, Deaf: 'No' })}
+                        className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                          formData.Deaf === 'No'
+                            ? 'bg-teal-600 text-white shadow-md scale-[1.02]'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        No
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section>
+                <div className="flex items-center gap-2 mb-4 border-b pb-2 mt-8">
+                  <Activity className="w-4 h-4 text-teal-600" />
                   <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Laboratory investigation</h3>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                  {['BloodTest', 'UrineTest', 'SputumTest', 'StoolTest', 'Audiometry', 'Spirometry', 'ECG', 'Xray', 'Vaccine'].map((testName) => {
+                  {['BloodTest', 'UrineTest', 'SputumTest', 'StoolTest', 'Spirometry', 'ECG', 'Xray', 'Vaccine'].map((testName) => {
                     const isSpecimen = ['BloodTest', 'UrineTest', 'SputumTest', 'StoolTest'].includes(testName);
                     const positiveText = isSpecimen ? 'Collected' : 'Done';
                     const negativeText = 'N/A';
