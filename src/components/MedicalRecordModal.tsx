@@ -48,8 +48,13 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
     // Always include EmployeeID so the backend can find the record
     changedFields.EmployeeID = formData.EmployeeID;
 
-    await onSave(changedFields as Employee);
-    setLoading(false);
+    try {
+      await onSave(changedFields as Employee);
+    } catch (error: any) {
+      alert(error.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

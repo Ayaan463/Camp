@@ -111,7 +111,7 @@ function handleSaveRow(sheet, payload) {
   // Find if EmployeeID already exists (for deduplication)
   if (employeeIdIndex > -1 && payload.EmployeeID) {
     for (let i = 1; i < dataRange.length; i++) {
-      if (dataRange[i][employeeIdIndex] === payload.EmployeeID) {
+      if (String(dataRange[i][employeeIdIndex] || "").trim() === String(payload.EmployeeID || "").trim()) {
         rowIndexToUpdate = i + 1; // +1 because rows are 1-indexed in GAS
         break;
       }

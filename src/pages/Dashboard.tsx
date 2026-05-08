@@ -56,6 +56,12 @@ export default function Dashboard() {
   };
 
   const handleSave = async (updatedData: Employee) => {
+    if (isNewRecord) {
+      const exists = employees.some(emp => String(emp.EmployeeID).trim().toLowerCase() === String(updatedData.EmployeeID).trim().toLowerCase());
+      if (exists) {
+        throw new Error("This Employee ID is already registered. Please edit the existing record instead.");
+      }
+    }
     await updateEmployee(updatedData);
     setIsModalOpen(false);
   };
