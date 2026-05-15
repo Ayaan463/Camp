@@ -85,7 +85,7 @@ export default function Dashboard() {
               <div className="bg-gradient-to-br from-teal-500 to-emerald-600 p-2 rounded-xl shadow-lg shadow-teal-500/20">
                 <HeartPulse className="w-6 h-6 text-white" />
               </div>
-              <span className="font-bold text-xl bg-gradient-to-r from-teal-800 to-emerald-600 bg-clip-text text-transparent tracking-tight">MedCamp</span>
+              <span className="font-bold text-xl bg-gradient-to-r from-teal-800 to-emerald-600 bg-clip-text text-transparent tracking-tight">Genetik Health</span>
             </div>
             <div className="flex items-center gap-4">
               <div className="text-right hidden sm:block">
