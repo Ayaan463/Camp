@@ -150,66 +150,19 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
               <section>
                 <div className="flex items-center gap-2 mb-4 border-b pb-2 mt-8">
                   <Activity className="w-4 h-4 text-teal-600" />
-                  <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Laboratory investigation</h3>
+                  <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Laboratory Investigations</h3>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                  {['BloodTest', 'UrineTest', 'SputumTest', 'StoolTest'].map((testName) => {
-                    const positiveText = 'Collected';
-                    const negativeText = 'N/A';
-                    
-                    let displayName = testName.replace(/([A-Z])/g, ' $1').trim();
-                    if (testName === 'BloodTest') displayName = 'Blood Examination';
-                    if (testName === 'UrineTest') displayName = 'Urine Examination';
-                    if (testName === 'SputumTest') displayName = 'Sputum Examination';
-                    if (testName === 'StoolTest') displayName = 'Stool Examination';
-                    
-                    return (
-                      <div key={testName}>
-                        <label className="block text-sm font-medium text-slate-700 mb-2">
-                          {displayName}
-                        </label>
-                        <div className="flex gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setFormData({ ...formData, [testName]: positiveText })}
-                            className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                              formData[testName as keyof Employee] === positiveText
-                                ? 'bg-teal-600 text-white shadow-md scale-[1.02]'
-                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                            }`}
-                          >
-                            {positiveText}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setFormData({ ...formData, [testName]: negativeText })}
-                            className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                              formData[testName as keyof Employee] === negativeText
-                                ? 'bg-red-500 text-white shadow-md scale-[1.02]'
-                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                            }`}
-                          >
-                            {negativeText}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-
-              <section>
-                <div className="flex items-center gap-2 mb-4 border-b pb-2 mt-8">
-                  <Activity className="w-4 h-4 text-teal-600" />
-                  <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Diagnostic Tests</h3>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                  {['ECG', 'Xray', 'Spirometry'].map((testName) => {
-                    const positiveText = 'Done';
+                  {['BloodTest', 'Vaccine', 'UrineTest', 'StoolTest', 'SputumTest'].map((testName) => {
+                    const positiveText = testName === 'Vaccine' ? 'Done' : 'Collected';
                     const negativeText = 'N/A';
                     
                     let displayName = testName;
-                    if (testName === 'Xray') displayName = 'X-Ray';
+                    if (testName === 'BloodTest') displayName = 'Blood Examination';
+                    if (testName === 'Vaccine') displayName = 'Vaccination Details';
+                    if (testName === 'UrineTest') displayName = 'Urine Examination';
+                    if (testName === 'StoolTest') displayName = 'Stool Examination';
+                    if (testName === 'SputumTest') displayName = 'Sputum Examination';
                     
                     return (
                       <div key={testName}>
@@ -243,95 +196,6 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
                       </div>
                     );
                   })}
-                </div>
-              </section>
-
-              <section>
-                <div className="flex items-center gap-2 mb-4 border-b pb-2 mt-8">
-                  <Activity className="w-4 h-4 text-teal-600" />
-                  <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Immunization</h3>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                  {['Vaccine'].map((testName) => {
-                    const positiveText = 'Done';
-                    const negativeText = 'N/A';
-                    
-                    return (
-                      <div key={testName}>
-                        <label className="block text-sm font-medium text-slate-700 mb-2">
-                          Vaccination
-                        </label>
-                        <div className="flex gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setFormData({ ...formData, [testName]: positiveText })}
-                            className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                              formData[testName as keyof Employee] === positiveText
-                                ? 'bg-teal-600 text-white shadow-md scale-[1.02]'
-                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                            }`}
-                          >
-                            {positiveText}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setFormData({ ...formData, [testName]: negativeText })}
-                            className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                              formData[testName as keyof Employee] === negativeText
-                                ? 'bg-red-500 text-white shadow-md scale-[1.02]'
-                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                            }`}
-                          >
-                            {negativeText}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-
-              <section>
-                <div className="flex items-center gap-2 mb-4 border-b pb-2 mt-8">
-                  <Activity className="w-4 h-4 text-teal-600" />
-                  <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Visual Screening</h3>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">Vision (Left Eye)</label>
-                    <input type="text" name="VisionLeftEye" value={formData.VisionLeftEye || ''} onChange={handleChange} placeholder="e.g. 6/6" className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-500" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">Vision (Right Eye)</label>
-                    <input type="text" name="VisionRightEye" value={formData.VisionRightEye || ''} onChange={handleChange} placeholder="e.g. 6/6" className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-500" />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label className="block text-sm font-medium text-slate-700 mb-2">Color Blindness</label>
-                    <div className="flex gap-2 max-w-md">
-                      <button
-                        type="button"
-                        onClick={() => setFormData({ ...formData, ColorBlindness: 'Normal' })}
-                        className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                          formData.ColorBlindness === 'Normal'
-                            ? 'bg-teal-600 text-white shadow-md scale-[1.02]'
-                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                        }`}
-                      >
-                        Normal
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setFormData({ ...formData, ColorBlindness: 'Abnormal' })}
-                        className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                          formData.ColorBlindness === 'Abnormal'
-                            ? 'bg-red-500 text-white shadow-md scale-[1.02]'
-                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                        }`}
-                      >
-                        Abnormal
-                      </button>
-                    </div>
-                  </div>
                 </div>
               </section>
 
@@ -373,6 +237,158 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
                         }`}
                       >
                         No
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section>
+                <div className="flex items-center gap-2 mb-4 border-b pb-2 mt-8">
+                  <Activity className="w-4 h-4 text-teal-600" />
+                  <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Pulmonary Function Test (PFT)</h3>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">PFT Status</label>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, Spirometry: 'Done' })}
+                        className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                          formData.Spirometry === 'Done'
+                            ? 'bg-teal-600 text-white shadow-md scale-[1.02]'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        Done
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, Spirometry: 'N/A' })}
+                        className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                          formData.Spirometry === 'N/A'
+                            ? 'bg-red-500 text-white shadow-md scale-[1.02]'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        N/A
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section>
+                <div className="flex items-center gap-2 mb-4 border-b pb-2 mt-8">
+                  <Activity className="w-4 h-4 text-teal-600" />
+                  <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Vision Screening</h3>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Right Eye</label>
+                    <input type="text" name="VisionRightEye" value={formData.VisionRightEye || ''} onChange={handleChange} placeholder="e.g. 6/6" className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-500" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Left Eye</label>
+                    <input type="text" name="VisionLeftEye" value={formData.VisionLeftEye || ''} onChange={handleChange} placeholder="e.g. 6/6" className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-500" />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Colour Blindness</label>
+                    <div className="flex gap-2 max-w-md">
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, ColorBlindness: 'Normal' })}
+                        className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                          formData.ColorBlindness === 'Normal'
+                            ? 'bg-teal-600 text-white shadow-md scale-[1.02]'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        Normal
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, ColorBlindness: 'Abnormal' })}
+                        className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                          formData.ColorBlindness === 'Abnormal'
+                            ? 'bg-red-500 text-white shadow-md scale-[1.02]'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        Abnormal
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section>
+                <div className="flex items-center gap-2 mb-4 border-b pb-2 mt-8">
+                  <Activity className="w-4 h-4 text-teal-600" />
+                  <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Electrocardiogram (ECG)</h3>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">ECG Status</label>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, ECG: 'Done' })}
+                        className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                          formData.ECG === 'Done'
+                            ? 'bg-teal-600 text-white shadow-md scale-[1.02]'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        Done
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, ECG: 'N/A' })}
+                        className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                          formData.ECG === 'N/A'
+                            ? 'bg-red-500 text-white shadow-md scale-[1.02]'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        N/A
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section>
+                <div className="flex items-center gap-2 mb-4 border-b pb-2 mt-8">
+                  <Activity className="w-4 h-4 text-teal-600" />
+                  <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider">X-Ray Examination</h3>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">X-Ray Status</label>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, Xray: 'Done' })}
+                        className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                          formData.Xray === 'Done'
+                            ? 'bg-teal-600 text-white shadow-md scale-[1.02]'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        Done
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, Xray: 'N/A' })}
+                        className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                          formData.Xray === 'N/A'
+                            ? 'bg-red-500 text-white shadow-md scale-[1.02]'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        N/A
                       </button>
                     </div>
                   </div>
