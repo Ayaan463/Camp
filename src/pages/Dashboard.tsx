@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { Search, LogOut, Plus, RefreshCw } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import MedicalRecordModal from '../components/MedicalRecordModal';
 import type { Employee } from '../types';
@@ -12,7 +13,7 @@ export default function Dashboard() {
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [isNewRecord, setIsNewRecord] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [showStats, setShowStats] = useState(false);
+  const navigate = useNavigate();
 
   const filteredEmployees = useMemo(() => {
     return employees.filter(emp => {
@@ -23,36 +24,6 @@ export default function Dashboard() {
       return name.includes(term) || id.includes(term) || slNo.includes(term);
     });
   }, [employees, searchTerm]);
-
-  const testStats = useMemo(() => {
-    const stats = {
-      BloodTest: 0,
-      UrineTest: 0,
-      SputumTest: 0,
-      StoolTest: 0,
-      Audiometry: 0,
-      Spirometry: 0,
-      ECG: 0,
-      Xray: 0,
-      ColorBlindness: 0,
-      Vaccine: 0,
-    };
-    
-    employees.forEach(emp => {
-      if (emp.BloodTest === 'Done' || emp.BloodTest === 'Collected') stats.BloodTest++;
-      if (emp.UrineTest === 'Done' || emp.UrineTest === 'Collected') stats.UrineTest++;
-      if (emp.SputumTest === 'Done' || emp.SputumTest === 'Collected') stats.SputumTest++;
-      if (emp.StoolTest === 'Done' || emp.StoolTest === 'Collected') stats.StoolTest++;
-      if (emp.AudiometryRightEar || emp.AudiometryLeftEar || emp.Deaf) stats.Audiometry++;
-      if (emp.Spirometry === 'Done') stats.Spirometry++;
-      if (emp.ECG === 'Done') stats.ECG++;
-      if (emp.Xray === 'Done') stats.Xray++;
-      if (emp.ColorBlindness === 'Normal' || emp.ColorBlindness === 'Abnormal') stats.ColorBlindness++;
-      if (emp.Vaccine === 'Done') stats.Vaccine++;
-    });
-    
-    return stats;
-  }, [employees]);
 
   const handleEdit = (employee: Employee) => {
     setSelectedEmployee(employee);
@@ -88,8 +59,8 @@ export default function Dashboard() {
             <div className="flex items-center gap-4">
               {user?.Role === 'Admin' && (
                 <button 
-                  onClick={() => setShowStats(!showStats)} 
-                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${showStats ? 'bg-teal-50 text-teal-700 border border-teal-100' : 'text-slate-600 hover:bg-slate-100 border border-transparent'}`}
+                  onClick={() => navigate('/test-status')} 
+                  className="px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all border border-transparent"
                 >
                   Test Status
                 </button>
@@ -107,29 +78,6 @@ export default function Dashboard() {
       </nav>
 
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
-        {/* Statistics Widget */}
-        {user?.Role === 'Admin' && showStats && (
-          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="mb-8">
-            <h2 className="text-lg font-semibold text-slate-800 mb-4">Test Completion Overview</h2>
-          <div className="flex gap-4 overflow-x-auto pb-4 custom-scrollbar">
-            {Object.entries(testStats).map(([key, count]) => {
-              const name = key.replace(/([A-Z])/g, ' $1').trim();
-              const percentage = employees.length > 0 ? Math.round((count / employees.length) * 100) : 0;
-              return (
-                <div key={key} className="bg-white min-w-[200px] flex-shrink-0 p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col">
-                  <div className="text-sm font-medium text-slate-500 mb-1">{name}</div>
-                  <div className="text-2xl font-bold text-slate-800 mb-2">{count} <span className="text-sm font-normal text-slate-400">/ {employees.length}</span></div>
-                  <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                    <div className="bg-teal-500 h-full transition-all duration-500" style={{ width: `${percentage}%` }}></div>
-                  </div>
-                  <div className="text-xs text-right mt-1 font-medium text-teal-600">{percentage}%</div>
-                </div>
-              );
-            })}
-          </div>
-        </motion.div>
-        )}
-
         <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Attendee Board</h1>
