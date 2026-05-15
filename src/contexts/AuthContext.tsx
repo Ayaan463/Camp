@@ -17,7 +17,10 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<SystemUser | null>(null);
+  const [user, setUser] = useState<SystemUser | null>(() => {
+    const savedUser = localStorage.getItem('camp_user');
+    return savedUser ? JSON.parse(savedUser) : null;
+  });
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -45,6 +48,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       
       if (foundUser) {
         setUser(foundUser);
+        localStorage.setItem('camp_user', JSON.stringify(foundUser));
         await refreshData();
         return true;
       }
@@ -74,6 +78,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const success = await api.saveRow(newUser, 'addRow', 'SystemUsers');
       if (success) {
         setUser(newUser);
+        localStorage.setItem('camp_user', JSON.stringify(newUser));
         await refreshData();
         return true;
       }
@@ -107,6 +112,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const logout = () => {
     setUser(null);
+    localStorage.removeItem('camp_user');
   };
 
   return (
