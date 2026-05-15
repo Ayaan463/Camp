@@ -80,7 +80,7 @@ export default function Dashboard() {
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">Attendee Board</h1>
+            <h1 className="text-2xl font-bold text-slate-900">Employees Details</h1>
             <p className="text-slate-500 mt-1 text-sm">Manage and update medical records</p>
           </div>
           
@@ -112,7 +112,7 @@ export default function Dashboard() {
                 <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 text-sm font-semibold uppercase tracking-wider">
                   <th className="p-4 pl-6 w-20">Sl No</th>
                   <th className="p-4">ID</th>
-                  <th className="p-4">Attendee Name</th>
+                  <th className="p-4">Employee Name</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -126,7 +126,7 @@ export default function Dashboard() {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={3} className="p-8 text-center text-slate-500">No attendees found. Try refreshing or paste data into the MedicalRecords Google Sheet.</td>
+                    <td colSpan={3} className="p-8 text-center text-slate-500">No employees found. Try refreshing or paste data into the MedicalRecords Google Sheet.</td>
                   </tr>
                 )}
               </tbody>
