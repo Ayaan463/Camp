@@ -82,7 +82,7 @@ export default function Dashboard() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center gap-2">
-              <img src="/logo.png" alt="Genetik Health Logo" className="h-12 w-auto object-contain" />
+              <img src="/logo.jpeg" alt="Genetik Health Logo" className="h-12 w-auto object-contain" />
             </div>
             <div className="flex items-center gap-4">
               <div className="text-right hidden sm:block">
