@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Search, LogOut, Plus, RefreshCw, HeartPulse } from 'lucide-react';
+import { Search, LogOut, Plus, RefreshCw } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import MedicalRecordModal from '../components/MedicalRecordModal';
