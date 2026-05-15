@@ -12,6 +12,7 @@ export default function Dashboard() {
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [isNewRecord, setIsNewRecord] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [showStats, setShowStats] = useState(false);
 
   const filteredEmployees = useMemo(() => {
     return employees.filter(emp => {
@@ -85,6 +86,14 @@ export default function Dashboard() {
               <img src="/logo.jpeg" alt="Genetik Health Logo" className="h-20 w-auto object-contain" />
             </div>
             <div className="flex items-center gap-4">
+              {user?.Role === 'Admin' && (
+                <button 
+                  onClick={() => setShowStats(!showStats)} 
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${showStats ? 'bg-teal-50 text-teal-700 border border-teal-100' : 'text-slate-600 hover:bg-slate-100 border border-transparent'}`}
+                >
+                  Test Status
+                </button>
+              )}
               <div className="text-right hidden sm:block">
                 <p className="text-sm font-semibold text-slate-800">{user?.FullName}</p>
                 <p className="text-xs text-teal-600 font-medium">{user?.Role}</p>
@@ -99,8 +108,9 @@ export default function Dashboard() {
 
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
         {/* Statistics Widget */}
-        <div className="mb-8">
-          <h2 className="text-lg font-semibold text-slate-800 mb-4">Test Completion Overview</h2>
+        {user?.Role === 'Admin' && showStats && (
+          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="mb-8">
+            <h2 className="text-lg font-semibold text-slate-800 mb-4">Test Completion Overview</h2>
           <div className="flex gap-4 overflow-x-auto pb-4 custom-scrollbar">
             {Object.entries(testStats).map(([key, count]) => {
               const name = key.replace(/([A-Z])/g, ' $1').trim();
@@ -117,7 +127,8 @@ export default function Dashboard() {
               );
             })}
           </div>
-        </div>
+        </motion.div>
+        )}
 
         <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
