@@ -130,14 +130,14 @@ function handleSaveRow(sheet, payload) {
   for (let i = 1; i < dataRange.length; i++) {
     let match = false;
     
-    // 1. Try EmployeeID
-    if (employeeIdIndex > -1 && normalizedPayload["employeeid"] && normalizeString(dataRange[i][employeeIdIndex]) === normalizeString(normalizedPayload["employeeid"])) {
-      match = true;
-    } 
-    // 2. Try SlNo
-    else if (slNoIndex > -1 && normalizedPayload["slno"] && normalizeString(dataRange[i][slNoIndex]) === normalizeString(normalizedPayload["slno"])) {
+    // 1. Try SlNo (Highest Priority)
+    if (slNoIndex > -1 && normalizedPayload["slno"] && normalizeString(dataRange[i][slNoIndex]) === normalizeString(normalizedPayload["slno"])) {
       match = true;
     }
+    // 2. Try EmployeeID
+    else if (employeeIdIndex > -1 && normalizedPayload["employeeid"] && normalizeString(dataRange[i][employeeIdIndex]) === normalizeString(normalizedPayload["employeeid"])) {
+      match = true;
+    } 
     // 3. Try FullName
     else if (fullNameIndex > -1 && normalizedPayload["fullname"] && normalizeString(dataRange[i][fullNameIndex]) === normalizeString(normalizedPayload["fullname"])) {
       match = true;
