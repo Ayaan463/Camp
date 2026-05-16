@@ -45,8 +45,9 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
       Object.assign(changedFields, formData);
     }
     
-    // Always include EmployeeID so the backend can find the record
+    // Always include EmployeeID and SlNo so the backend can find the record
     changedFields.EmployeeID = formData.EmployeeID;
+    changedFields.SlNo = formData.SlNo;
 
     try {
       await onSave(changedFields as Employee);

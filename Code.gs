@@ -106,15 +106,22 @@ function handleSaveRow(sheet, payload) {
   const dataRange = sheet.getDataRange().getValues();
   
   const employeeIdIndex = headers.indexOf("EmployeeID");
+  const slNoIndex = headers.indexOf("SlNo");
   let rowIndexToUpdate = -1;
   
-  // Find if EmployeeID already exists (for deduplication)
-  if (employeeIdIndex > -1 && payload.EmployeeID) {
-    for (let i = 1; i < dataRange.length; i++) {
-      if (String(dataRange[i][employeeIdIndex] || "").trim() === String(payload.EmployeeID || "").trim()) {
-        rowIndexToUpdate = i + 1; // +1 because rows are 1-indexed in GAS
-        break;
-      }
+  // Find if record already exists (for deduplication / updating)
+  for (let i = 1; i < dataRange.length; i++) {
+    let match = false;
+    
+    if (employeeIdIndex > -1 && payload.EmployeeID && String(dataRange[i][employeeIdIndex] || "").trim().toLowerCase() === String(payload.EmployeeID || "").trim().toLowerCase()) {
+      match = true;
+    } else if (slNoIndex > -1 && payload.SlNo && String(dataRange[i][slNoIndex] || "").trim().toLowerCase() === String(payload.SlNo || "").trim().toLowerCase()) {
+      match = true;
+    }
+    
+    if (match) {
+      rowIndexToUpdate = i + 1; // +1 because rows are 1-indexed in GAS
+      break;
     }
   }
   
