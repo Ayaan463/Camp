@@ -102,20 +102,44 @@ function doGet(e) {
 }
 
 function handleSaveRow(sheet, payload) {
-  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
-  const dataRange = sheet.getDataRange().getValues();
+  // Use getLastRow and getLastColumn to be robust against empty columns on the left
+  const lastRow = Math.max(sheet.getLastRow(), 1);
+  const lastCol = Math.max(sheet.getLastColumn(), 1);
+  const dataRange = sheet.getRange(1, 1, lastRow, lastCol).getValues();
+  const headers = dataRange[0] || [];
   
-  const employeeIdIndex = headers.indexOf("EmployeeID");
-  const slNoIndex = headers.indexOf("SlNo");
+  const normalizeString = str => String(str || "").trim().toLowerCase();
+  const normalizeHeader = h => normalizeString(h).replace(/\s+/g, "");
+  
+  const normalizedHeaders = headers.map(normalizeHeader);
+  const employeeIdIndex = normalizedHeaders.indexOf("employeeid");
+  const slNoIndex = normalizedHeaders.indexOf("slno");
+  const fullNameIndex = normalizedHeaders.indexOf("fullname");
+  
   let rowIndexToUpdate = -1;
+  
+  // Create a normalized payload for easier property matching
+  const normalizedPayload = {};
+  for (let key in payload) {
+    if (payload.hasOwnProperty(key)) {
+      normalizedPayload[normalizeHeader(key)] = payload[key];
+    }
+  }
   
   // Find if record already exists (for deduplication / updating)
   for (let i = 1; i < dataRange.length; i++) {
     let match = false;
     
-    if (employeeIdIndex > -1 && payload.EmployeeID && String(dataRange[i][employeeIdIndex] || "").trim().toLowerCase() === String(payload.EmployeeID || "").trim().toLowerCase()) {
+    // 1. Try EmployeeID
+    if (employeeIdIndex > -1 && normalizedPayload["employeeid"] && normalizeString(dataRange[i][employeeIdIndex]) === normalizeString(normalizedPayload["employeeid"])) {
       match = true;
-    } else if (slNoIndex > -1 && payload.SlNo && String(dataRange[i][slNoIndex] || "").trim().toLowerCase() === String(payload.SlNo || "").trim().toLowerCase()) {
+    } 
+    // 2. Try SlNo
+    else if (slNoIndex > -1 && normalizedPayload["slno"] && normalizeString(dataRange[i][slNoIndex]) === normalizeString(normalizedPayload["slno"])) {
+      match = true;
+    }
+    // 3. Try FullName
+    else if (fullNameIndex > -1 && normalizedPayload["fullname"] && normalizeString(dataRange[i][fullNameIndex]) === normalizeString(normalizedPayload["fullname"])) {
       match = true;
     }
     
@@ -125,15 +149,15 @@ function handleSaveRow(sheet, payload) {
     }
   }
   
-  payload.Timestamp = new Date().toISOString();
+  normalizedPayload["timestamp"] = new Date().toISOString();
   
   if (rowIndexToUpdate > -1) {
     // Smart merge for updating existing row
     const existingRow = dataRange[rowIndexToUpdate - 1]; // dataRange is 0-indexed
     const newRow = existingRow.map((existingVal, index) => {
-      const header = headers[index];
-      if (payload.hasOwnProperty(header)) {
-        return payload[header];
+      const headerNorm = normalizedHeaders[index];
+      if (normalizedPayload.hasOwnProperty(headerNorm)) {
+        return normalizedPayload[headerNorm];
       }
       return existingVal;
     });
@@ -142,8 +166,9 @@ function handleSaveRow(sheet, payload) {
     return buildResponse({ success: true, message: "Row updated partially" }, 200);
   } else {
     // Add new row
-    const rowData = headers.map(header => {
-      return payload.hasOwnProperty(header) ? payload[header] : "";
+    const rowData = headers.map((_, index) => {
+      const headerNorm = normalizedHeaders[index];
+      return normalizedPayload.hasOwnProperty(headerNorm) ? normalizedPayload[headerNorm] : "";
     });
     sheet.appendRow(rowData);
     return buildResponse({ success: true, message: "Row added" }, 200);
