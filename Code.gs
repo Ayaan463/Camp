@@ -126,26 +126,36 @@ function handleSaveRow(sheet, payload) {
     }
   }
   
-  // Find if record already exists (for deduplication / updating)
-  for (let i = 1; i < dataRange.length; i++) {
-    let match = false;
-    
-    // 1. Try SlNo (Highest Priority)
-    if (slNoIndex > -1 && normalizedPayload["slno"] && normalizeString(dataRange[i][slNoIndex]) === normalizeString(normalizedPayload["slno"])) {
-      match = true;
+  // 1. Try to find by SlNo (Highest Priority)
+  if (slNoIndex > -1 && normalizedPayload["slno"]) {
+    const targetSlNo = normalizeString(normalizedPayload["slno"]);
+    for (let i = 1; i < dataRange.length; i++) {
+      if (normalizeString(dataRange[i][slNoIndex]) === targetSlNo) {
+        rowIndexToUpdate = i + 1;
+        break;
+      }
     }
-    // 2. Try EmployeeID
-    else if (employeeIdIndex > -1 && normalizedPayload["employeeid"] && normalizeString(dataRange[i][employeeIdIndex]) === normalizeString(normalizedPayload["employeeid"])) {
-      match = true;
-    } 
-    // 3. Try FullName
-    else if (fullNameIndex > -1 && normalizedPayload["fullname"] && normalizeString(dataRange[i][fullNameIndex]) === normalizeString(normalizedPayload["fullname"])) {
-      match = true;
+  }
+
+  // 2. If not found, try EmployeeID
+  if (rowIndexToUpdate === -1 && employeeIdIndex > -1 && normalizedPayload["employeeid"]) {
+    const targetId = normalizeString(normalizedPayload["employeeid"]);
+    for (let i = 1; i < dataRange.length; i++) {
+      if (normalizeString(dataRange[i][employeeIdIndex]) === targetId) {
+        rowIndexToUpdate = i + 1;
+        break;
+      }
     }
-    
-    if (match) {
-      rowIndexToUpdate = i + 1; // +1 because rows are 1-indexed in GAS
-      break;
+  }
+
+  // 3. If not found, try FullName
+  if (rowIndexToUpdate === -1 && fullNameIndex > -1 && normalizedPayload["fullname"]) {
+    const targetName = normalizeString(normalizedPayload["fullname"]);
+    for (let i = 1; i < dataRange.length; i++) {
+      if (normalizeString(dataRange[i][fullNameIndex]) === targetName) {
+        rowIndexToUpdate = i + 1;
+        break;
+      }
     }
   }
   
