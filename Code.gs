@@ -102,86 +102,82 @@ function doGet(e) {
 }
 
 function handleSaveRow(sheet, payload) {
-  // Use getLastRow and getLastColumn to be robust against empty columns on the left
-  const lastRow = Math.max(sheet.getLastRow(), 1);
-  const lastCol = Math.max(sheet.getLastColumn(), 1);
-  const dataRange = sheet.getRange(1, 1, lastRow, lastCol).getValues();
-  const headers = dataRange[0] || [];
-  
-  const normalizeString = str => String(str || "").trim().toLowerCase();
-  const normalizeHeader = h => normalizeString(h).replace(/\s+/g, "");
-  
-  const normalizedHeaders = headers.map(normalizeHeader);
-  const employeeIdIndex = normalizedHeaders.indexOf("employeeid");
-  const slNoIndex = normalizedHeaders.indexOf("slno");
-  const fullNameIndex = normalizedHeaders.indexOf("fullname");
-  
-  let rowIndexToUpdate = -1;
-  
-  // Create a normalized payload for easier property matching
-  const normalizedPayload = {};
-  for (let key in payload) {
-    if (payload.hasOwnProperty(key)) {
-      normalizedPayload[normalizeHeader(key)] = payload[key];
-    }
-  }
-  
-  // 1. Try to find by SlNo (Highest Priority)
-  if (slNoIndex > -1 && normalizedPayload["slno"]) {
-    const targetSlNo = normalizeString(normalizedPayload["slno"]);
-    for (let i = 1; i < dataRange.length; i++) {
-      if (normalizeString(dataRange[i][slNoIndex]) === targetSlNo) {
-        rowIndexToUpdate = i + 1;
-        break;
-      }
-    }
-  }
+  const lock = LockService.getScriptLock();
+  try {
+    // Wait for the lock up to 15 seconds
+    lock.waitLock(15000);
 
-  // 2. If not found, try EmployeeID
-  if (rowIndexToUpdate === -1 && employeeIdIndex > -1 && normalizedPayload["employeeid"]) {
-    const targetId = normalizeString(normalizedPayload["employeeid"]);
-    for (let i = 1; i < dataRange.length; i++) {
-      if (normalizeString(dataRange[i][employeeIdIndex]) === targetId) {
-        rowIndexToUpdate = i + 1;
-        break;
-      }
-    }
-  }
-
-  // 3. If not found, try FullName
-  if (rowIndexToUpdate === -1 && fullNameIndex > -1 && normalizedPayload["fullname"]) {
-    const targetName = normalizeString(normalizedPayload["fullname"]);
-    for (let i = 1; i < dataRange.length; i++) {
-      if (normalizeString(dataRange[i][fullNameIndex]) === targetName) {
-        rowIndexToUpdate = i + 1;
-        break;
-      }
-    }
-  }
-  
-  normalizedPayload["timestamp"] = new Date().toISOString();
-  
-  if (rowIndexToUpdate > -1) {
-    // Smart merge for updating existing row
-    const existingRow = dataRange[rowIndexToUpdate - 1]; // dataRange is 0-indexed
-    const newRow = existingRow.map((existingVal, index) => {
-      const headerNorm = normalizedHeaders[index];
-      if (normalizedPayload.hasOwnProperty(headerNorm)) {
-        return normalizedPayload[headerNorm];
-      }
-      return existingVal;
-    });
+    // Use getLastRow and getLastColumn to be robust against empty columns on the left
+    const lastRow = Math.max(sheet.getLastRow(), 1);
+    const lastCol = Math.max(sheet.getLastColumn(), 1);
+    const dataRange = sheet.getRange(1, 1, lastRow, lastCol).getValues();
+    const headers = dataRange[0] || [];
     
-    sheet.getRange(rowIndexToUpdate, 1, 1, newRow.length).setValues([newRow]);
-    return buildResponse({ success: true, message: "Row updated partially" }, 200);
-  } else {
-    // Add new row
-    const rowData = headers.map((_, index) => {
-      const headerNorm = normalizedHeaders[index];
-      return normalizedPayload.hasOwnProperty(headerNorm) ? normalizedPayload[headerNorm] : "";
-    });
-    sheet.appendRow(rowData);
-    return buildResponse({ success: true, message: "Row added" }, 200);
+    const normalizeString = str => String(str || "").trim().toLowerCase();
+    const normalizeHeader = h => normalizeString(h).replace(/\s+/g, "");
+    
+    const normalizedHeaders = headers.map(normalizeHeader);
+    const employeeIdIndex = normalizedHeaders.indexOf("employeeid");
+    const slNoIndex = normalizedHeaders.indexOf("slno");
+    
+    let rowIndexToUpdate = -1;
+    
+    // Create a normalized payload for easier property matching
+    const normalizedPayload = {};
+    for (let key in payload) {
+      if (payload.hasOwnProperty(key)) {
+        normalizedPayload[normalizeHeader(key)] = payload[key];
+      }
+    }
+    
+    // 1. Try to find by SlNo (Highest Priority)
+    if (slNoIndex > -1 && normalizedPayload["slno"]) {
+      const targetSlNo = normalizeString(normalizedPayload["slno"]);
+      for (let i = 1; i < dataRange.length; i++) {
+        if (normalizeString(dataRange[i][slNoIndex]) === targetSlNo) {
+          rowIndexToUpdate = i + 1;
+          break;
+        }
+      }
+    }
+
+    // 2. If not found, try EmployeeID
+    if (rowIndexToUpdate === -1 && employeeIdIndex > -1 && normalizedPayload["employeeid"]) {
+      const targetId = normalizeString(normalizedPayload["employeeid"]);
+      for (let i = 1; i < dataRange.length; i++) {
+        if (normalizeString(dataRange[i][employeeIdIndex]) === targetId) {
+          rowIndexToUpdate = i + 1;
+          break;
+        }
+      }
+    }
+    
+    normalizedPayload["timestamp"] = new Date().toISOString();
+    
+    if (rowIndexToUpdate > -1) {
+      // Smart merge for updating existing row
+      const existingRow = dataRange[rowIndexToUpdate - 1]; // dataRange is 0-indexed
+      const newRow = existingRow.map((existingVal, index) => {
+        const headerNorm = normalizedHeaders[index];
+        if (normalizedPayload.hasOwnProperty(headerNorm)) {
+          return normalizedPayload[headerNorm];
+        }
+        return existingVal;
+      });
+      
+      sheet.getRange(rowIndexToUpdate, 1, 1, newRow.length).setValues([newRow]);
+      return buildResponse({ success: true, message: "Row updated partially" }, 200);
+    } else {
+      // Add new row
+      const rowData = headers.map((_, index) => {
+        const headerNorm = normalizedHeaders[index];
+        return normalizedPayload.hasOwnProperty(headerNorm) ? normalizedPayload[headerNorm] : "";
+      });
+      sheet.appendRow(rowData);
+      return buildResponse({ success: true, message: "Row added" }, 200);
+    }
+  } finally {
+    lock.releaseLock();
   }
 }
 

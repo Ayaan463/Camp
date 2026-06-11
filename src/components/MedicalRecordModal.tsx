@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Save, Activity, Ruler } from 'lucide-react';
 import type { Employee } from '../types';
@@ -15,14 +15,53 @@ interface MedicalRecordModalProps {
 export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, isNew, isAdmin }: MedicalRecordModalProps) {
   const [formData, setFormData] = useState<Partial<Employee>>(employee || {});
   const [loading, setLoading] = useState(false);
+  const modalRef = useRef<HTMLDivElement>(null);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (employee) {
       setFormData(employee);
     } else {
       setFormData({});
     }
   }, [employee]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    // Focus the modal on open
+    modalRef.current?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+
+      if (e.key === 'Tab') {
+        const focusableElements = modalRef.current?.querySelectorAll(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        );
+        if (!focusableElements || focusableElements.length === 0) return;
+        const firstElement = focusableElements[0] as HTMLElement;
+        const lastElement = focusableElements[focusableElements.length - 1] as HTMLElement;
+
+        if (e.shiftKey) { // Shift + Tab
+          if (document.activeElement === firstElement) {
+            lastElement.focus();
+            e.preventDefault();
+          }
+        } else { // Tab
+          if (document.activeElement === lastElement) {
+            firstElement.focus();
+            e.preventDefault();
+          }
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -32,6 +71,48 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Client-side validations
+    if (formData.Age) {
+      const ageVal = Number(formData.Age);
+      if (isNaN(ageVal) || ageVal < 0 || ageVal > 150) {
+        alert("Please enter a valid age between 0 and 150.");
+        return;
+      }
+    }
+
+    if (formData.Height) {
+      const heightVal = Number(formData.Height);
+      if (isNaN(heightVal) || heightVal < 30 || heightVal > 300) {
+        alert("Please enter a valid height between 30 and 300 cm.");
+        return;
+      }
+    }
+
+    if (formData.Weight) {
+      const weightVal = Number(formData.Weight);
+      if (isNaN(weightVal) || weightVal < 1 || weightVal > 600) {
+        alert("Please enter a valid weight between 1 and 600 kg.");
+        return;
+      }
+    }
+
+    if (formData.Pulse) {
+      const pulseVal = Number(formData.Pulse);
+      if (isNaN(pulseVal) || pulseVal < 20 || pulseVal > 300) {
+        alert("Please enter a valid pulse rate between 20 and 300 bpm.");
+        return;
+      }
+    }
+
+    if (formData.BP) {
+      const bpStr = String(formData.BP).trim();
+      if (bpStr && !/^\d{2,3}\/\d{2,3}$/.test(bpStr)) {
+        alert("Please enter blood pressure in the format 'systolic/diastolic' (e.g. 120/80).");
+        return;
+      }
+    }
+
     setLoading(true);
 
     const changedFields: Partial<Employee> = {};
@@ -63,10 +144,12 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
     <AnimatePresence>
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
         <motion.div
+          ref={modalRef}
+          tabIndex={-1}
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
-          className="bg-white rounded-xl shadow-2xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]"
+          className="bg-white rounded-xl shadow-2xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh] focus:outline-none"
         >
           <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-teal-50">
             <h2 className="text-xl font-semibold text-teal-900">
@@ -101,7 +184,7 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-1">Age</label>
-                    <input type="text" name="Age" value={formData.Age || ''} onChange={handleChange} className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                    <input type="number" name="Age" min="0" max="150" value={formData.Age || ''} onChange={handleChange} className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-1">Gender</label>
@@ -123,11 +206,11 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-1">Height (cm)</label>
-                    <input type="text" name="Height" value={formData.Height || ''} onChange={handleChange} className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-500" />
+                    <input type="number" name="Height" min="30" max="300" value={formData.Height || ''} onChange={handleChange} className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-500" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-1">Weight (kg)</label>
-                    <input type="text" name="Weight" value={formData.Weight || ''} onChange={handleChange} className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-500" />
+                    <input type="number" name="Weight" min="1" max="600" step="0.1" value={formData.Weight || ''} onChange={handleChange} className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-500" />
                   </div>
                 </div>
               </section>
@@ -144,7 +227,7 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-1">Pulse</label>
-                    <input type="text" name="Pulse" value={formData.Pulse || ''} onChange={handleChange} placeholder="72" className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-500" />
+                    <input type="number" name="Pulse" min="20" max="300" value={formData.Pulse || ''} onChange={handleChange} placeholder="72" className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-500" />
                   </div>
                 </div>
               </section>
@@ -174,6 +257,7 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
                         <div className="flex gap-2">
                           <button
                             type="button"
+                            aria-pressed={formData[testName as keyof Employee] === positiveText}
                             onClick={() => setFormData({ ...formData, [testName]: positiveText })}
                             className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                               formData[testName as keyof Employee] === positiveText
@@ -185,6 +269,7 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
                           </button>
                           <button
                             type="button"
+                            aria-pressed={formData[testName as keyof Employee] === negativeText}
                             onClick={() => setFormData({ ...formData, [testName]: negativeText })}
                             className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                               formData[testName as keyof Employee] === negativeText
@@ -220,6 +305,7 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
                     <div className="flex gap-2 max-w-md">
                       <button
                         type="button"
+                        aria-pressed={formData.Deaf === 'Yes'}
                         onClick={() => setFormData({ ...formData, Deaf: 'Yes' })}
                         className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                           formData.Deaf === 'Yes'
@@ -231,6 +317,7 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
                       </button>
                       <button
                         type="button"
+                        aria-pressed={formData.Deaf === 'No'}
                         onClick={() => setFormData({ ...formData, Deaf: 'No' })}
                         className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                           formData.Deaf === 'No'
@@ -256,6 +343,7 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
                     <div className="flex gap-2">
                       <button
                         type="button"
+                        aria-pressed={formData.Spirometry === 'Done'}
                         onClick={() => setFormData({ ...formData, Spirometry: 'Done' })}
                         className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                           formData.Spirometry === 'Done'
@@ -267,6 +355,7 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
                       </button>
                       <button
                         type="button"
+                        aria-pressed={formData.Spirometry === 'N/A'}
                         onClick={() => setFormData({ ...formData, Spirometry: 'N/A' })}
                         className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                           formData.Spirometry === 'N/A'
@@ -300,6 +389,7 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
                     <div className="flex gap-2 max-w-md">
                       <button
                         type="button"
+                        aria-pressed={formData.ColorBlindness === 'Normal'}
                         onClick={() => setFormData({ ...formData, ColorBlindness: 'Normal' })}
                         className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                           formData.ColorBlindness === 'Normal'
@@ -311,6 +401,7 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
                       </button>
                       <button
                         type="button"
+                        aria-pressed={formData.ColorBlindness === 'Abnormal'}
                         onClick={() => setFormData({ ...formData, ColorBlindness: 'Abnormal' })}
                         className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                           formData.ColorBlindness === 'Abnormal'
@@ -336,6 +427,7 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
                     <div className="flex gap-2">
                       <button
                         type="button"
+                        aria-pressed={formData.ECG === 'Done'}
                         onClick={() => setFormData({ ...formData, ECG: 'Done' })}
                         className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                           formData.ECG === 'Done'
@@ -347,6 +439,7 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
                       </button>
                       <button
                         type="button"
+                        aria-pressed={formData.ECG === 'N/A'}
                         onClick={() => setFormData({ ...formData, ECG: 'N/A' })}
                         className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                           formData.ECG === 'N/A'
@@ -372,6 +465,7 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
                     <div className="flex gap-2">
                       <button
                         type="button"
+                        aria-pressed={formData.Xray === 'Done'}
                         onClick={() => setFormData({ ...formData, Xray: 'Done' })}
                         className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                           formData.Xray === 'Done'
@@ -383,6 +477,7 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
                       </button>
                       <button
                         type="button"
+                        aria-pressed={formData.Xray === 'N/A'}
                         onClick={() => setFormData({ ...formData, Xray: 'N/A' })}
                         className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                           formData.Xray === 'N/A'

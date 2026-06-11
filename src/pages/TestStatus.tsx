@@ -23,20 +23,29 @@ export default function TestStatus() {
       ColorBlindness: 0,
       Vaccine: 0,
     };
+
+    const isMatch = (val: string | undefined, targets: string[]) => {
+      const normalized = (val || '').trim().toLowerCase();
+      return targets.some(target => target.toLowerCase() === normalized);
+    };
     
     employees.forEach(emp => {
-      if (emp.Height || emp.Weight) stats.Anthropometric++;
-      if (emp.BP || emp.Pulse) stats.VitalSigns++;
-      if (emp.BloodTest === 'Done' || emp.BloodTest === 'Collected') stats.BloodTest++;
-      if (emp.UrineTest === 'Done' || emp.UrineTest === 'Collected') stats.UrineTest++;
-      if (emp.SputumTest === 'Done' || emp.SputumTest === 'Collected') stats.SputumTest++;
-      if (emp.StoolTest === 'Done' || emp.StoolTest === 'Collected') stats.StoolTest++;
-      if (emp.AudiometryRightEar || emp.AudiometryLeftEar || emp.Deaf) stats.Audiometry++;
-      if (emp.Spirometry === 'Done') stats.Spirometry++;
-      if (emp.ECG === 'Done') stats.ECG++;
-      if (emp.Xray === 'Done') stats.Xray++;
-      if (emp.ColorBlindness === 'Normal' || emp.ColorBlindness === 'Abnormal') stats.ColorBlindness++;
-      if (emp.Vaccine === 'Done') stats.Vaccine++;
+      if ((emp.Height && emp.Height.trim()) || (emp.Weight && emp.Weight.trim())) stats.Anthropometric++;
+      if ((emp.BP && emp.BP.trim()) || (emp.Pulse && emp.Pulse.trim())) stats.VitalSigns++;
+      if (isMatch(emp.BloodTest, ['Done', 'Collected'])) stats.BloodTest++;
+      if (isMatch(emp.UrineTest, ['Done', 'Collected'])) stats.UrineTest++;
+      if (isMatch(emp.SputumTest, ['Done', 'Collected'])) stats.SputumTest++;
+      if (isMatch(emp.StoolTest, ['Done', 'Collected'])) stats.StoolTest++;
+      if ((emp.AudiometryRightEar && emp.AudiometryRightEar.trim()) || 
+          (emp.AudiometryLeftEar && emp.AudiometryLeftEar.trim()) || 
+          (emp.Deaf && emp.Deaf.trim().toLowerCase() === 'yes')) {
+        stats.Audiometry++;
+      }
+      if (isMatch(emp.Spirometry, ['Done'])) stats.Spirometry++;
+      if (isMatch(emp.ECG, ['Done'])) stats.ECG++;
+      if (isMatch(emp.Xray, ['Done'])) stats.Xray++;
+      if (isMatch(emp.ColorBlindness, ['Normal', 'Abnormal'])) stats.ColorBlindness++;
+      if (isMatch(emp.Vaccine, ['Done'])) stats.Vaccine++;
     });
     
     return stats;
