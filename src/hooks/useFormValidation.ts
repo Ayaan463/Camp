@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import type { Employee } from '../types';
 
 export interface ValidationErrors {
@@ -14,7 +14,7 @@ export interface ValidationErrors {
 export function useFormValidation() {
   const [errors, setErrors] = useState<ValidationErrors>({});
 
-  const validate = (formData: Partial<Employee>): { isValid: boolean; errors: ValidationErrors } => {
+  const validate = useCallback((formData: Partial<Employee>): { isValid: boolean; errors: ValidationErrors } => {
     const newErrors: ValidationErrors = {};
 
     if (!formData.EmployeeID || !formData.EmployeeID.trim()) {
@@ -65,9 +65,9 @@ export function useFormValidation() {
       isValid: Object.keys(newErrors).length === 0,
       errors: newErrors
     };
-  };
+  }, []);
 
-  const clearErrors = () => setErrors({});
+  const clearErrors = useCallback(() => setErrors({}), []);
 
   return { errors, validate, clearErrors, setErrors };
 }
