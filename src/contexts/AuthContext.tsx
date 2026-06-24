@@ -23,6 +23,18 @@ const syncChannel = typeof window !== 'undefined' && 'BroadcastChannel' in windo
   ? new BroadcastChannel('camp_sync_channel')
   : null;
 
+// Deterministically hashes GAS URL to get a unique signaling channel for this deployment
+const getSyncChannelId = (url: string) => {
+  if (!url) return 'camp-sync-default';
+  let hash = 0;
+  for (let i = 0; i < url.length; i++) {
+    const char = url.charCodeAt(i);
+    hash = (hash << 5) - hash + char;
+    hash |= 0; // Convert to 32bit integer
+  }
+  return `camp-sync-${Math.abs(hash).toString(36)}`;
+};
+
 interface SyncToast {
   text: string;
   type: 'success' | 'warning' | 'info';
@@ -42,6 +54,17 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // HIGH-01 FIX: Store previous employees atomically for safe optimistic rollback
   const previousEmployeesRef = useRef<Employee[]>([]);
+
+  // Deduplication cache for real-time sync messages (cross-tab and cross-device)
+  const processedMessagesRef = useRef<string[]>([]);
+  const isMessageProcessed = useCallback((msgId: string) => {
+    if (!msgId) return false;
+    if (processedMessagesRef.current.includes(msgId)) {
+      return true;
+    }
+    processedMessagesRef.current = [msgId, ...processedMessagesRef.current].slice(0, 20);
+    return false;
+  }, []);
 
   const showToast = useCallback((text: string, type: 'success' | 'warning' | 'info' = 'info') => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -97,6 +120,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
       switch (msg.type) {
         case 'DATA_UPDATED':
+          if (msg.msgId && isMessageProcessed(msg.msgId)) {
+            break;
+          }
           showToast(`Live Sync: Fetching updates by ${msg.updatedBy}...`, 'info');
           await refreshData();
           showToast(`Database synchronized: ${msg.employeeName} updated`, 'success');
@@ -121,9 +147,69 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return () => {
       syncChannel.removeEventListener('message', handleSyncMessage);
     };
-  }, [showToast]);
+  }, [showToast, isMessageProcessed]);
 
-  // Visibility-aware background polling (every 20s)
+  // Real-time cross-device sync via ntfy.sh SSE
+  useEffect(() => {
+    if (!user) return;
+
+    const channelId = getSyncChannelId(import.meta.env.VITE_GAS_URL || '');
+    let eventSource: EventSource | null = null;
+    let reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
+
+    const connectSSE = () => {
+      eventSource = new EventSource(`https://ntfy.sh/${channelId}/sse`);
+
+      eventSource.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.event === 'message' && data.message) {
+            const parts = data.message.split('|');
+            if (parts[0] === 'DATA_UPDATED') {
+              const updatedBy = parts[1] || 'Another device';
+              const employeeName = parts[2] || 'an employee';
+              const msgId = parts[3];
+
+              // Deduplicate message (prevents double-fetching if tab sync already processed it)
+              if (msgId && isMessageProcessed(msgId)) {
+                return;
+              }
+
+              showToast(`Live Sync: Fetching updates by ${updatedBy}...`, 'info');
+              refreshData().then(() => {
+                showToast(`Database synchronized: ${employeeName} updated`, 'success');
+              });
+            }
+          }
+        } catch (err) {
+          console.error("Error parsing real-time sync message", err);
+        }
+      };
+
+      eventSource.onerror = (err) => {
+        console.warn("Real-time sync SSE connection error. Reconnecting in 5s...", err);
+        if (eventSource) {
+          eventSource.close();
+          eventSource = null;
+        }
+        if (reconnectTimeout) clearTimeout(reconnectTimeout);
+        reconnectTimeout = setTimeout(connectSSE, 5000);
+      };
+    };
+
+    connectSSE();
+
+    return () => {
+      if (eventSource) {
+        eventSource.close();
+      }
+      if (reconnectTimeout) {
+        clearTimeout(reconnectTimeout);
+      }
+    };
+  }, [user, showToast, isMessageProcessed]);
+
+  // Visibility-aware background polling (every 60s as a fallback to SSE)
   // HIGH-03 FIX: Use ref to prevent stacking intervals on visibility change
   // HIGH-04 FIX: Use lightweight count + timestamp comparison instead of JSON.stringify
   useEffect(() => {
@@ -166,7 +252,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const startPolling = () => {
       // HIGH-03 FIX: Always clear existing interval before creating a new one
       if (intervalId) clearInterval(intervalId);
-      intervalId = setInterval(runPolling, 20000);
+      // Fallback interval increased to 60s to minimize API quota usage, relying primarily on SSE
+      intervalId = setInterval(runPolling, 60000);
     };
 
     const handleVisibilityChange = () => {
@@ -291,6 +378,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     showToast(`Saving updates for ${employeeToUpdate.FullName || 'employee'}...`, 'info');
 
+    // Generate unique message ID for deduplication
+    const msgId = Math.random().toString(36).substring(2, 15);
+    isMessageProcessed(msgId); // Mark locally processed so we don't fetch our own update
+
     // Capture a local copy of the ref value for this specific save's rollback
     const rollbackSnapshot = previousEmployeesRef.current;
 
@@ -302,9 +393,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             syncChannel.postMessage({
               type: 'DATA_UPDATED',
               updatedBy: user.FullName,
-              employeeName: employeeToUpdate.FullName
+              employeeName: employeeToUpdate.FullName,
+              msgId
             });
           }
+
+          // Broadcast sync to other devices via ntfy.sh SSE channel
+          const channelId = getSyncChannelId(import.meta.env.VITE_GAS_URL || '');
+          fetch(`https://ntfy.sh/${channelId}`, {
+            method: 'POST',
+            body: `DATA_UPDATED|${user.FullName}|${employeeToUpdate.FullName}|${msgId}`
+          }).catch(err => console.error("Failed to broadcast real-time sync update", err));
+
           showToast(`Successfully saved ${employeeToUpdate.FullName}`, 'success');
         } else {
           throw new Error("Save row failed on server");
