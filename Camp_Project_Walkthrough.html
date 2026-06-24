@@ -1,0 +1,2313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Camp — Medical Camp Management System — Complete Documentation</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+  :root {
+    --teal-600: #0d9488;
+    --teal-700: #0f766e;
+    --teal-50: #f0fdfa;
+    --slate-50: #f8fafc;
+    --slate-100: #f1f5f9;
+    --slate-200: #e2e8f0;
+    --slate-300: #cbd5e1;
+    --slate-500: #64748b;
+    --slate-600: #475569;
+    --slate-700: #334155;
+    --slate-800: #1e293b;
+    --slate-900: #0f172a;
+    --red-50: #fef2f2;
+    --red-600: #dc2626;
+    --amber-50: #fffbeb;
+    --amber-700: #b45309;
+    --blue-50: #eff6ff;
+    --blue-700: #1d4ed8;
+    --green-50: #f0fdf4;
+    --green-700: #15803d;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--slate-800);
+    background: white;
+    line-height: 1.7;
+    font-size: 14px;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 32px;
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--teal-700);
+    margin-bottom: 8px;
+    padding-bottom: 12px;
+    border-bottom: 3px solid var(--teal-600);
+  }
+
+  h2 {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--slate-900);
+    margin-top: 40px;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--slate-200);
+    page-break-after: avoid;
+  }
+
+  h3 {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--slate-800);
+    margin-top: 28px;
+    margin-bottom: 12px;
+    page-break-after: avoid;
+  }
+
+  h4 {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--slate-700);
+    margin-top: 20px;
+    margin-bottom: 8px;
+  }
+
+  p { margin-bottom: 12px; color: var(--slate-700); }
+
+  a { color: var(--teal-600); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  strong { font-weight: 600; color: var(--slate-800); }
+
+  hr {
+    border: none;
+    border-top: 1px solid var(--slate-200);
+    margin: 32px 0;
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0 24px;
+    font-size: 13px;
+    page-break-inside: auto;
+  }
+
+  thead { page-break-after: avoid; }
+  tr { page-break-inside: avoid; }
+
+  th {
+    background: var(--teal-50);
+    color: var(--teal-700);
+    font-weight: 600;
+    text-align: left;
+    padding: 10px 14px;
+    border: 1px solid var(--slate-200);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  td {
+    padding: 8px 14px;
+    border: 1px solid var(--slate-200);
+    vertical-align: top;
+    color: var(--slate-700);
+  }
+
+  tbody tr:nth-child(even) { background: var(--slate-50); }
+  tbody tr:hover { background: var(--teal-50); }
+
+  /* Code */
+  code {
+    font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+    background: var(--slate-100);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 12.5px;
+    color: var(--teal-700);
+    border: 1px solid var(--slate-200);
+  }
+
+  pre {
+    background: var(--slate-900);
+    color: #e2e8f0;
+    padding: 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    margin: 16px 0 24px;
+    font-size: 12.5px;
+    line-height: 1.6;
+    page-break-inside: avoid;
+  }
+
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    color: inherit;
+    font-size: inherit;
+  }
+
+  /* Lists */
+  ul, ol {
+    margin: 8px 0 16px 24px;
+    color: var(--slate-700);
+  }
+
+  li {
+    margin-bottom: 6px;
+    padding-left: 4px;
+  }
+
+  li::marker { color: var(--teal-600); }
+
+  /* Blockquotes */
+  blockquote {
+    border-left: 4px solid var(--teal-600);
+    padding: 12px 20px;
+    margin: 16px 0;
+    background: var(--teal-50);
+    border-radius: 0 8px 8px 0;
+    color: var(--slate-700);
+  }
+
+  blockquote p { margin-bottom: 4px; }
+
+  /* Alert boxes */
+  .alert {
+    padding: 14px 18px;
+    border-radius: 8px;
+    margin: 16px 0;
+    font-size: 13.5px;
+    page-break-inside: avoid;
+  }
+
+  .alert-warning {
+    background: #fffbeb;
+    border: 1px solid #f59e0b;
+    color: #92400e;
+  }
+
+  .alert-important {
+    background: #eff6ff;
+    border: 1px solid #3b82f6;
+    color: #1e40af;
+  }
+
+  .alert-caution {
+    background: var(--red-50);
+    border: 1px solid #ef4444;
+    color: #991b1b;
+  }
+
+  .alert-note {
+    background: var(--slate-50);
+    border: 1px solid var(--slate-300);
+    color: var(--slate-700);
+  }
+
+  .alert-tip {
+    background: var(--green-50);
+    border: 1px solid #22c55e;
+    color: #166534;
+  }
+
+  /* Emoji styling */
+  td:first-child { white-space: nowrap; }
+
+  /* Cover section */
+  h1 + h2 {
+    font-size: 16px;
+    color: var(--slate-500);
+    border-bottom: none;
+    margin-top: 4px;
+    font-weight: 500;
+  }
+
+  /* Print styles */
+  @media print {
+    body {
+      padding: 20px;
+      font-size: 11.5px;
+      max-width: none;
+    }
+
+    h1 { font-size: 24px; }
+    h2 { font-size: 18px; margin-top: 28px; }
+    h3 { font-size: 14px; }
+
+    table { font-size: 11px; }
+    th { padding: 6px 10px; }
+    td { padding: 5px 10px; }
+
+    pre {
+      font-size: 10.5px;
+      padding: 12px;
+      background: #f1f5f9 !important;
+      color: #1e293b !important;
+      border: 1px solid #cbd5e1;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    pre code { color: #1e293b !important; }
+
+    .no-print { display: none; }
+
+    a { color: var(--teal-700); }
+
+    h2 { page-break-after: avoid; }
+    table, pre, .alert { page-break-inside: avoid; }
+  }
+
+  /* Print button */
+  .print-btn {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    background: var(--teal-600);
+    color: white;
+    border: none;
+    padding: 14px 28px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(13, 148, 136, 0.4);
+    z-index: 100;
+    font-family: 'Inter', sans-serif;
+    transition: all 0.2s;
+  }
+
+  .print-btn:hover {
+    background: var(--teal-700);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 24px rgba(13, 148, 136, 0.5);
+  }
+</style>
+</head>
+<body>
+<h1>Camp — Medical Camp Management System</h1>
+<h2>Complete Project Documentation &amp; Handover Guide</h2>
+<hr>
+<h2>1. Project Overview</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Project Name</strong></td>
+<td><strong>Camp</strong> (Medical Camp Management System)</td>
+</tr>
+<tr>
+<td><strong>Problem Solved</strong></td>
+<td>Digitizes the workflow of medical health camps — replacing paper-based tracking of employee medical screenings with a real-time, multi-user web application backed by a Google Sheets database</td>
+</tr>
+<tr>
+<td><strong>Primary Purpose</strong></td>
+<td>Enable medical staff and administrators to register employees, record results of 15+ medical tests (blood, urine, vision, audiometry, ECG, X-ray, etc.), and monitor camp-wide test completion status in real time</td>
+</tr>
+<tr>
+<td><strong>Target Users</strong></td>
+<td>Medical camp staff (nurses, technicians, doctors) and camp administrators at <strong>Genetik Health</strong></td>
+</tr>
+<tr>
+<td><strong>Business Model</strong></td>
+<td>Internal tool — no monetization; deployed for use at corporate/industrial medical camps</td>
+</tr>
+<tr>
+<td><strong>Core User Journeys</strong></td>
+<td>1. <strong>Admin registers</strong> → logs in → adds new employees → records/edits medical data → views test-completion dashboard<br>2. <strong>Staff member registers</strong> → logs in → searches for employee → records test results → saves</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>2. Tech Stack</h2>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Technology</th>
+<th>Version</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Frontend Framework</strong></td>
+<td>React (with TypeScript)</td>
+<td>19.2.5</td>
+</tr>
+<tr>
+<td><strong>Build Tool</strong></td>
+<td>Vite</td>
+<td>8.0.10</td>
+</tr>
+<tr>
+<td><strong>Language</strong></td>
+<td>TypeScript</td>
+<td>6.0.2</td>
+</tr>
+<tr>
+<td><strong>CSS/UI Framework</strong></td>
+<td>TailwindCSS 3</td>
+<td>3.4.19</td>
+</tr>
+<tr>
+<td><strong>Routing</strong></td>
+<td>React Router DOM</td>
+<td>7.15.0</td>
+</tr>
+<tr>
+<td><strong>Animations</strong></td>
+<td>Framer Motion</td>
+<td>12.38.0</td>
+</tr>
+<tr>
+<td><strong>Icons</strong></td>
+<td>Lucide React</td>
+<td>1.14.0</td>
+</tr>
+<tr>
+<td><strong>Class Utilities</strong></td>
+<td>clsx + tailwind-merge</td>
+<td>2.1.1 / 3.5.0</td>
+</tr>
+<tr>
+<td><strong>Backend</strong></td>
+<td>Google Apps Script (GAS)</td>
+<td>N/A (serverless)</td>
+</tr>
+<tr>
+<td><strong>Database</strong></td>
+<td>Google Sheets (2 sheets)</td>
+<td>N/A</td>
+</tr>
+<tr>
+<td><strong>Authentication</strong></td>
+<td>Custom email-based lookup against Google Sheets</td>
+<td>N/A</td>
+</tr>
+<tr>
+<td><strong>Hosting</strong></td>
+<td>Vercel (static SPA)</td>
+<td>N/A</td>
+</tr>
+<tr>
+<td><strong>Deployment</strong></td>
+<td>Vercel (auto-deploy from Git)</td>
+<td>N/A</td>
+</tr>
+<tr>
+<td><strong>State Management</strong></td>
+<td>React Context API (<code>AuthContext</code>)</td>
+<td>Built-in</td>
+</tr>
+<tr>
+<td><strong>Linting</strong></td>
+<td>ESLint with typescript-eslint</td>
+<td>10.2.1</td>
+</tr>
+<tr>
+<td><strong>PostCSS</strong></td>
+<td>autoprefixer + tailwindcss</td>
+<td>8.5.14</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>3. Project Structure</h2>
+<pre><code>d:\Camp\
+├── .env                          # Environment variables (GAS URL)
+├── .gitignore                    # Git ignore rules
+├── Code.gs                       # Google Apps Script backend (deployed separately)
+├── README.md                     # Default Vite template readme
+├── index.html                    # SPA entry point
+├── package.json                  # Dependencies &amp; scripts
+├── package-lock.json             # Dependency lock file
+├── vite.config.ts                # Vite build configuration
+├── tailwind.config.js            # Tailwind CSS theme + teal palette
+├── postcss.config.js             # PostCSS plugin chain
+├── eslint.config.js              # ESLint flat config
+├── tsconfig.json                 # Root TS config (references only)
+├── tsconfig.app.json             # App-specific TS config
+├── tsconfig.node.json            # Node-specific TS config
+├── vercel.json                   # SPA rewrite rules for Vercel
+├── public/                       # Static assets served at root
+│   ├── favicon.svg               # Browser tab icon
+│   ├── icons.svg                 # SVG sprite sheet
+│   └── logo.jpeg                 # Genetik Health company logo (~933KB)
+├── dist/                         # Production build output (gitignored)
+└── src/                          # Application source code
+    ├── main.tsx                  # React root mount
+    ├── App.tsx                   # Router, auth provider, route guards
+    ├── App.css                   # Legacy CSS (unused Vite template styles)
+    ├── index.css                 # Global styles, Tailwind directives, glass-panel
+    ├── assets/                   # Bundled static assets
+    │   ├── hero.png              # Unused template asset
+    │   ├── react.svg             # Unused template asset
+    │   └── vite.svg              # Unused template asset
+    ├── components/               # Reusable UI components
+    │   └── MedicalRecordModal.tsx # 528-line modal form for all medical data entry
+    ├── contexts/                 # React Context providers
+    │   └── AuthContext.tsx       # Auth state, CRUD operations, data fetching
+    ├── lib/                      # Utility functions
+    │   └── utils.ts              # cn() — Tailwind class merge helper
+    ├── pages/                    # Route-level page components
+    │   ├── Login.tsx             # Login / Registration page
+    │   ├── Dashboard.tsx         # Employee list + search + record management
+    │   └── TestStatus.tsx        # Admin-only test completion stats grid
+    ├── services/                 # API layer
+    │   └── api.ts                # Fetch wrapper for GAS backend
+    └── types/                    # TypeScript type definitions
+        └── index.ts              # Employee, SystemUser, ApiResponse interfaces
+</code></pre>
+<h3>Folder Purpose Summary</h3>
+<table>
+<thead>
+<tr>
+<th>Folder</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>src/components</code></td>
+<td>Reusable UI components (currently only the medical record modal)</td>
+</tr>
+<tr>
+<td><code>src/contexts</code></td>
+<td>React Context providers — the single <code>AuthContext</code> handles auth + all data operations</td>
+</tr>
+<tr>
+<td><code>src/lib</code></td>
+<td>Shared utility functions</td>
+</tr>
+<tr>
+<td><code>src/pages</code></td>
+<td>Top-level page components mapped to routes</td>
+</tr>
+<tr>
+<td><code>src/services</code></td>
+<td>API abstraction layer over the Google Apps Script backend</td>
+</tr>
+<tr>
+<td><code>src/types</code></td>
+<td>TypeScript interfaces and type definitions</td>
+</tr>
+<tr>
+<td><code>public</code></td>
+<td>Static assets served as-is (logo, favicon)</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>4. Features</h2>
+<h3>4.1 User Authentication (Email-Based)</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Purpose</strong></td>
+<td>Allow medical staff to identify themselves; first user becomes Admin</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>✅ Implemented</td>
+</tr>
+<tr>
+<td><strong>Frontend</strong></td>
+<td><code>Login.tsx</code></td>
+</tr>
+<tr>
+<td><strong>Backend</strong></td>
+<td><code>doGet</code> (fetchData) + <code>doPost</code> (addRow) in <code>Code.gs</code></td>
+</tr>
+<tr>
+<td><strong>Database</strong></td>
+<td><code>SystemUsers</code> sheet</td>
+</tr>
+<tr>
+<td><strong>Limitations</strong></td>
+<td>No password — email-only lookup. Session stored in <code>localStorage</code> (no expiry/token rotation). No email verification.</td>
+</tr>
+</tbody></table>
+<h3>4.2 Employee Registration (Admin Only)</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Purpose</strong></td>
+<td>Allow admins to register new employees for the medical camp</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>✅ Implemented</td>
+</tr>
+<tr>
+<td><strong>Frontend</strong></td>
+<td><code>Dashboard.tsx</code> (Add Registration button) → <code>MedicalRecordModal.tsx</code> (new mode)</td>
+</tr>
+<tr>
+<td><strong>Backend</strong></td>
+<td><code>doPost</code> → <code>handleSaveRow</code> (addRow action)</td>
+</tr>
+<tr>
+<td><strong>Database</strong></td>
+<td><code>MedicalRecords</code> sheet</td>
+</tr>
+<tr>
+<td><strong>Limitations</strong></td>
+<td>Duplicate detection is client-side only (by EmployeeID). Admin-only access enforced only in UI (no backend role check).</td>
+</tr>
+</tbody></table>
+<h3>4.3 Medical Record Editing</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Purpose</strong></td>
+<td>Record and update medical test results for each employee</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>✅ Implemented</td>
+</tr>
+<tr>
+<td><strong>Frontend</strong></td>
+<td><code>MedicalRecordModal.tsx</code> — 528-line comprehensive form</td>
+</tr>
+<tr>
+<td><strong>Backend</strong></td>
+<td><code>doPost</code> → <code>handleSaveRow</code> (updateRow action) with smart merge</td>
+</tr>
+<tr>
+<td><strong>Database</strong></td>
+<td><code>MedicalRecords</code> sheet</td>
+</tr>
+<tr>
+<td><strong>Limitations</strong></td>
+<td>No audit trail beyond <code>UpdatedBy</code> + <code>Timestamp</code>. No concurrent edit conflict resolution UI (backend uses script lock).</td>
+</tr>
+</tbody></table>
+<p><strong>Tests covered in the modal form:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Fields</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Employee Profile</td>
+<td>SlNo, EmployeeID, FullName, Department, Age, Gender</td>
+</tr>
+<tr>
+<td>Anthropometric</td>
+<td>Height (cm), Weight (kg)</td>
+</tr>
+<tr>
+<td>Vital Signs</td>
+<td>Blood Pressure, Pulse</td>
+</tr>
+<tr>
+<td>Lab Investigations</td>
+<td>Blood Test, Vaccine, Urine Test, Stool Test, Sputum Test</td>
+</tr>
+<tr>
+<td>Audiometry</td>
+<td>Right Ear, Left Ear, Deaf (Yes/No)</td>
+</tr>
+<tr>
+<td>Pulmonary (PFT)</td>
+<td>Spirometry (Done/N/A)</td>
+</tr>
+<tr>
+<td>Vision Screening</td>
+<td>Right Eye, Left Eye, Colour Blindness (Normal/Abnormal)</td>
+</tr>
+<tr>
+<td>ECG</td>
+<td>ECG Status (Done/N/A)</td>
+</tr>
+<tr>
+<td>X-Ray</td>
+<td>X-Ray Status (Done/N/A)</td>
+</tr>
+<tr>
+<td>Doctor Consultation</td>
+<td>Free-text notes</td>
+</tr>
+</tbody></table>
+<h3>4.4 Employee Search</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Purpose</strong></td>
+<td>Quickly find employees by name, ID, or serial number</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>✅ Implemented</td>
+</tr>
+<tr>
+<td><strong>Frontend</strong></td>
+<td><code>Dashboard.tsx</code> — search bar with <code>useMemo</code> filtering</td>
+</tr>
+<tr>
+<td><strong>Backend</strong></td>
+<td>N/A (client-side filtering)</td>
+</tr>
+<tr>
+<td><strong>Limitations</strong></td>
+<td>All data loaded at once — no server-side pagination or search</td>
+</tr>
+</tbody></table>
+<h3>4.5 Test Completion Dashboard (Admin Only)</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Purpose</strong></td>
+<td>Show camp-wide completion percentages for each medical test category</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>✅ Implemented</td>
+</tr>
+<tr>
+<td><strong>Frontend</strong></td>
+<td><code>TestStatus.tsx</code> — 12 stat cards with progress bars</td>
+</tr>
+<tr>
+<td><strong>Backend</strong></td>
+<td>N/A (computed client-side from employee data)</td>
+</tr>
+<tr>
+<td><strong>Limitations</strong></td>
+<td>Admin-only access enforced via React <code>Navigate</code> (no backend enforcement)</td>
+</tr>
+</tbody></table>
+<h3>4.6 Data Refresh</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Purpose</strong></td>
+<td>Re-fetch latest data from the Google Sheet</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>✅ Implemented</td>
+</tr>
+<tr>
+<td><strong>Frontend</strong></td>
+<td>Refresh button in <code>Dashboard.tsx</code></td>
+</tr>
+<tr>
+<td><strong>Limitations</strong></td>
+<td>No auto-refresh / real-time sync; manual button press only</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>5. Pages and Routes</h2>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Page Component</th>
+<th>Purpose</th>
+<th>Access</th>
+<th>Data Fetched</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>/login</code></td>
+<td><code>Login.tsx</code></td>
+<td>User authentication (login / register)</td>
+<td>Public (redirects to <code>/dashboard</code> if authenticated)</td>
+<td><code>SystemUsers</code> sheet (on login/register)</td>
+</tr>
+<tr>
+<td><code>/dashboard</code></td>
+<td><code>Dashboard.tsx</code></td>
+<td>Employee list, search, record management</td>
+<td>🔒 Protected (any authenticated user)</td>
+<td><code>MedicalRecords</code> sheet (via <code>AuthContext</code>)</td>
+</tr>
+<tr>
+<td><code>/test-status</code></td>
+<td><code>TestStatus.tsx</code></td>
+<td>Test completion statistics grid</td>
+<td>🔒 Protected + Admin only</td>
+<td>Uses employees already in <code>AuthContext</code></td>
+</tr>
+<tr>
+<td><code>*</code> (catch-all)</td>
+<td>—</td>
+<td>Redirects to <code>/dashboard</code> or <code>/login</code></td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody></table>
+<h3>Route Protection</h3>
+<ul>
+<li><strong><code>ProtectedRoute</code></strong> wrapper in <code>App.tsx</code>: Checks <code>useAuth().user</code>; redirects to <code>/login</code> if <code>null</code>; shows spinner while <code>loading</code>.</li>
+<li><strong>Admin guard</strong> on <code>/test-status</code>: Inline <code>Navigate</code> redirect in <code>TestStatus.tsx</code> if <code>user.Role !== &#39;Admin&#39;</code>.</li>
+</ul>
+<hr>
+<h2>6. Database Design</h2>
+<p>The &quot;database&quot; is a <strong>Google Spreadsheet</strong> with two sheets, managed via <code>Code.gs</code>.</p>
+<h3>6.1 <code>MedicalRecords</code> Sheet</h3>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Purpose</th>
+<th>Constraints</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>EmployeeID</code></td>
+<td>String</td>
+<td>Unique employee identifier</td>
+<td>Used for record lookup (case-insensitive)</td>
+</tr>
+<tr>
+<td><code>FullName</code></td>
+<td>String</td>
+<td>Employee&#39;s full name</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Email</code></td>
+<td>String</td>
+<td>Employee email</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>UpdatedBy</code></td>
+<td>String</td>
+<td>Name of last person who modified</td>
+<td>Auto-set by frontend</td>
+</tr>
+<tr>
+<td><code>BloodTest</code></td>
+<td>String</td>
+<td>Status: &quot;Done&quot;, &quot;Collected&quot;, &quot;N/A&quot;, or blank</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>UrineTest</code></td>
+<td>String</td>
+<td>Status: &quot;Done&quot;, &quot;Collected&quot;, &quot;N/A&quot;, or blank</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>SputumTest</code></td>
+<td>String</td>
+<td>Status: &quot;Done&quot;, &quot;Collected&quot;, &quot;N/A&quot;, or blank</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>StoolTest</code></td>
+<td>String</td>
+<td>Status: &quot;Done&quot;, &quot;Collected&quot;, &quot;N/A&quot;, or blank</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>AudiometryRightEar</code></td>
+<td>String</td>
+<td>Right ear test reading</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>AudiometryLeftEar</code></td>
+<td>String</td>
+<td>Left ear test reading</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Deaf</code></td>
+<td>String</td>
+<td>&quot;Yes&quot; or &quot;No&quot;</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Spirometry</code></td>
+<td>String</td>
+<td>&quot;Done&quot; or &quot;N/A&quot;</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ECG</code></td>
+<td>String</td>
+<td>&quot;Done&quot; or &quot;N/A&quot;</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Xray</code></td>
+<td>String</td>
+<td>&quot;Done&quot; or &quot;N/A&quot;</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>VisionLeftEye</code></td>
+<td>String</td>
+<td>Vision reading (e.g. &quot;6/6&quot;)</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>VisionRightEye</code></td>
+<td>String</td>
+<td>Vision reading (e.g. &quot;6/6&quot;)</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ColorBlindness</code></td>
+<td>String</td>
+<td>&quot;Normal&quot; or &quot;Abnormal&quot;</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Vaccine</code></td>
+<td>String</td>
+<td>&quot;Done&quot; or &quot;N/A&quot;</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Height</code></td>
+<td>String/Number</td>
+<td>Height in cm</td>
+<td>Validated 30–300</td>
+</tr>
+<tr>
+<td><code>Weight</code></td>
+<td>String/Number</td>
+<td>Weight in kg</td>
+<td>Validated 1–600</td>
+</tr>
+<tr>
+<td><code>BP</code></td>
+<td>String</td>
+<td>Blood pressure (e.g. &quot;120/80&quot;)</td>
+<td>Regex validated: <code>^\d{2,3}/\d{2,3}$</code></td>
+</tr>
+<tr>
+<td><code>Pulse</code></td>
+<td>String/Number</td>
+<td>Heart rate in BPM</td>
+<td>Validated 20–300</td>
+</tr>
+<tr>
+<td><code>DoctorConsultation</code></td>
+<td>String</td>
+<td>Free-text doctor notes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Timestamp</code></td>
+<td>ISO String</td>
+<td>Last modification timestamp</td>
+<td>Auto-set by backend</td>
+</tr>
+<tr>
+<td><code>SlNo</code></td>
+<td>String/Number</td>
+<td>Serial number for camp tracking</td>
+<td>High-priority dedup key</td>
+</tr>
+<tr>
+<td><code>Department</code></td>
+<td>String</td>
+<td>Employee department</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Age</code></td>
+<td>String/Number</td>
+<td>Employee age</td>
+<td>Validated 0–150</td>
+</tr>
+<tr>
+<td><code>Gender</code></td>
+<td>String</td>
+<td>&quot;Male&quot;, &quot;Female&quot;, or &quot;Other&quot;</td>
+<td>—</td>
+</tr>
+</tbody></table>
+<h3>6.2 <code>SystemUsers</code> Sheet</h3>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Purpose</th>
+<th>Constraints</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>EmployeeID</code></td>
+<td>String</td>
+<td>Auto-generated <code>USR</code> + 4 random digits</td>
+<td>e.g. <code>USR4821</code></td>
+</tr>
+<tr>
+<td><code>FullName</code></td>
+<td>String</td>
+<td>User&#39;s display name</td>
+<td>Required on registration</td>
+</tr>
+<tr>
+<td><code>Email</code></td>
+<td>String</td>
+<td>Login identifier</td>
+<td>Must be unique (case-insensitive)</td>
+</tr>
+<tr>
+<td><code>Role</code></td>
+<td>String</td>
+<td><code>Admin</code> or <code>Employee</code></td>
+<td>First user → Admin; all others → Employee</td>
+</tr>
+<tr>
+<td><code>Timestamp</code></td>
+<td>ISO String</td>
+<td>Registration timestamp</td>
+<td>Auto-set by backend</td>
+</tr>
+</tbody></table>
+<h3>Data Flow</h3>
+<pre><code>graph LR
+    A[&quot;React Frontend&lt;br/&gt;(Vercel)&quot;] --&gt;|&quot;GET ?action=fetchData&quot;| B[&quot;Google Apps Script&lt;br/&gt;(doGet)&quot;]
+    A --&gt;|&quot;POST {action, payload}&quot;| C[&quot;Google Apps Script&lt;br/&gt;(doPost)&quot;]
+    B --&gt; D[&quot;Google Sheets&lt;br/&gt;(getDataRange)&quot;]
+    C --&gt; E[&quot;Google Sheets&lt;br/&gt;(setValues / appendRow)&quot;]
+    D --&gt; B
+    E --&gt; C
+    B --&gt;|&quot;JSON response&quot;| A
+    C --&gt;|&quot;JSON response&quot;| A
+</code></pre>
+<h3>Record Lookup Priority (Deduplication)</h3>
+<ol>
+<li><strong>SlNo</strong> (highest priority) — if present in payload and found in sheet</li>
+<li><strong>EmployeeID</strong> (fallback) — case-insensitive match</li>
+<li>If neither found → <strong>append as new row</strong></li>
+</ol>
+<hr>
+<h2>7. Authentication &amp; Authorization</h2>
+<h3>Login Flow</h3>
+<pre><code>sequenceDiagram
+    participant U as User
+    participant F as Frontend
+    participant G as Google Apps Script
+    participant S as Google Sheets
+
+    U-&gt;&gt;F: Enter email, click &quot;Sign In&quot;
+    F-&gt;&gt;G: GET ?action=fetchData&amp;sheetName=SystemUsers
+    G-&gt;&gt;S: Read SystemUsers sheet
+    S--&gt;&gt;G: All user rows
+    G--&gt;&gt;F: JSON array of users
+    F-&gt;&gt;F: Find user by email (case-insensitive)
+    alt User found
+        F-&gt;&gt;F: Store user in state + localStorage
+        F-&gt;&gt;U: Redirect to /dashboard
+    else Not found
+        F-&gt;&gt;U: Show &quot;User not found. Please register.&quot;
+    end
+</code></pre>
+<h3>Registration Flow</h3>
+<pre><code>sequenceDiagram
+    participant U as User
+    participant F as Frontend
+    participant G as Google Apps Script
+    participant S as Google Sheets
+
+    U-&gt;&gt;F: Enter name + email, click &quot;Register&quot;
+    F-&gt;&gt;G: GET ?action=fetchData&amp;sheetName=SystemUsers
+    G--&gt;&gt;F: All existing users
+    F-&gt;&gt;F: Check email uniqueness
+    alt Email exists
+        F-&gt;&gt;U: Show &quot;User already exists&quot;
+    else New email
+        F-&gt;&gt;F: Generate EmployeeID (USR + 4 digits)
+        F-&gt;&gt;F: If 0 existing users → Role=Admin, else Role=Employee
+        F-&gt;&gt;G: POST {action: &quot;addRow&quot;, sheetName: &quot;SystemUsers&quot;, payload: newUser}
+        G-&gt;&gt;S: Append row to SystemUsers
+        G--&gt;&gt;F: {success: true}
+        F-&gt;&gt;F: Store user in state + localStorage
+        F-&gt;&gt;U: Redirect to /dashboard
+    end
+</code></pre>
+<h3>User Roles</h3>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Capabilities</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Admin</strong></td>
+<td>View all employees, add new registrations, edit all fields (including SlNo, EmployeeID, FullName, Department), access Test Status page</td>
+</tr>
+<tr>
+<td><strong>Employee</strong></td>
+<td>View all employees, edit medical test fields only (profile fields disabled)</td>
+</tr>
+</tbody></table>
+<h3>Session Handling</h3>
+<ul>
+<li><strong>Storage</strong>: <code>localStorage</code> key <code>camp_user</code> stores the full <code>SystemUser</code> JSON object</li>
+<li><strong>Restoration</strong>: On app load, <code>AuthContext</code> reads from <code>localStorage</code> to restore session</li>
+<li><strong>Logout</strong>: Clears <code>localStorage</code> and sets <code>user</code> to <code>null</code></li>
+<li><strong>Expiry</strong>: ❌ None — session persists indefinitely until manual logout or storage clear</li>
+</ul>
+<h3>Security Measures</h3>
+<div class="alert alert-warning">
+<strong>WARNING:</strong> This application has minimal security. See [Section 14: Known Issues](#14-known-issues) for details.
+</div><ul>
+<li>No passwords or tokens</li>
+<li>No backend authorization checks (role enforcement is UI-only)</li>
+<li>Google Apps Script is deployed as &quot;Anyone&quot; access (required for web app)</li>
+<li>CORS is inherently open on GAS web apps</li>
+</ul>
+<hr>
+<h2>8. API Documentation</h2>
+<p>The backend is a single Google Apps Script deployed as a web app. All communication goes through one URL.</p>
+<p><strong>Base URL</strong>: Value of <code>VITE_GAS_URL</code> environment variable</p>
+<h3>8.1 <code>GET</code> — Fetch Data</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Method</strong></td>
+<td><code>GET</code></td>
+</tr>
+<tr>
+<td><strong>URL</strong></td>
+<td><code>{GAS_URL}?action=fetchData&amp;sheetName={sheetName}</code></td>
+</tr>
+<tr>
+<td><strong>Parameters</strong></td>
+<td><code>action</code> = <code>fetchData</code>, <code>sheetName</code> = <code>MedicalRecords</code> or <code>SystemUsers</code></td>
+</tr>
+<tr>
+<td><strong>Authentication</strong></td>
+<td>None</td>
+</tr>
+<tr>
+<td><strong>Response (success)</strong></td>
+<td><code>{ &quot;data&quot;: [ { &quot;EmployeeID&quot;: &quot;...&quot;, &quot;FullName&quot;: &quot;...&quot;, ... }, ... ] }</code></td>
+</tr>
+<tr>
+<td><strong>Response (error)</strong></td>
+<td><code>{ &quot;error&quot;: &quot;message&quot; }</code></td>
+</tr>
+</tbody></table>
+<h3>8.2 <code>POST</code> — Save Row (Add or Update)</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Method</strong></td>
+<td><code>POST</code></td>
+</tr>
+<tr>
+<td><strong>URL</strong></td>
+<td><code>{GAS_URL}</code></td>
+</tr>
+<tr>
+<td><strong>Content-Type</strong></td>
+<td><code>text/plain;charset=utf-8</code> (required for GAS CORS)</td>
+</tr>
+<tr>
+<td><strong>Request Body</strong></td>
+<td><code>{ &quot;action&quot;: &quot;addRow&quot; | &quot;updateRow&quot;, &quot;sheetName&quot;: &quot;MedicalRecords&quot; | &quot;SystemUsers&quot;, &quot;payload&quot;: { ...fieldValues } }</code></td>
+</tr>
+<tr>
+<td><strong>Authentication</strong></td>
+<td>None</td>
+</tr>
+<tr>
+<td><strong>Response (success — new row)</strong></td>
+<td><code>{ &quot;success&quot;: true, &quot;message&quot;: &quot;Row added&quot; }</code></td>
+</tr>
+<tr>
+<td><strong>Response (success — update)</strong></td>
+<td><code>{ &quot;success&quot;: true, &quot;message&quot;: &quot;Row updated partially&quot; }</code></td>
+</tr>
+<tr>
+<td><strong>Response (error)</strong></td>
+<td><code>{ &quot;error&quot;: &quot;message&quot; }</code></td>
+</tr>
+</tbody></table>
+<h3>Backend Functions (<code>Code.gs</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>initSheets</code></td>
+<td>Ensures both sheets exist with correct headers; auto-appends missing headers</td>
+</tr>
+<tr>
+<td><code>doGet</code></td>
+<td>Handles GET requests — returns all rows as JSON</td>
+</tr>
+<tr>
+<td><code>doPost</code></td>
+<td>Handles POST requests — delegates to <code>handleSaveRow</code></td>
+</tr>
+<tr>
+<td><code>handleSaveRow</code></td>
+<td>Core CRUD — finds existing row by SlNo/EmployeeID, performs smart merge or appends new row</td>
+</tr>
+<tr>
+<td><code>buildResponse</code></td>
+<td>Creates JSON <code>ContentService</code> response</td>
+</tr>
+</tbody></table>
+<h3>Error Handling</h3>
+<ul>
+<li>Frontend: <code>ApiError</code> class wraps errors with <code>code</code> and <code>details</code></li>
+<li><code>handleApiError</code> rethrows as <code>ApiError</code></li>
+<li>Backend: try/catch in <code>doGet</code>/<code>doPost</code> returns <code>{ error: message }</code> with appropriate status</li>
+<li>Backend uses <code>LockService.getScriptLock()</code> with 15-second timeout for concurrent writes</li>
+</ul>
+<hr>
+<h2>9. UI/UX Design</h2>
+<h3>Design System</h3>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Typography</strong></td>
+<td><a href="https://fonts.google.com/specimen/Inter">Inter</a> (Google Fonts) — weights 400, 500, 600, 700</td>
+</tr>
+<tr>
+<td><strong>Primary Palette</strong></td>
+<td>Teal scale (50–950) defined in <code>tailwind.config.js</code></td>
+</tr>
+<tr>
+<td><strong>Accent</strong></td>
+<td>Emerald gradients for brand elements</td>
+</tr>
+<tr>
+<td><strong>Neutral</strong></td>
+<td>Slate scale (Tailwind default)</td>
+</tr>
+<tr>
+<td><strong>Danger</strong></td>
+<td>Red-500 / Red-50 for destructive actions and errors</td>
+</tr>
+<tr>
+<td><strong>Background</strong></td>
+<td><code>bg-slate-50</code> globally; <code>bg-gradient-to-br from-teal-50 to-teal-100</code> on login</td>
+</tr>
+<tr>
+<td><strong>Glass Effect</strong></td>
+<td>Custom <code>.glass-panel</code> utility: <code>bg-white/70 backdrop-blur-md border-white/20 shadow-xl</code> (<code>index.css</code>)</td>
+</tr>
+<tr>
+<td><strong>Border Radius</strong></td>
+<td>Consistently <code>rounded-lg</code> (8px) to <code>rounded-2xl</code> (16px)</td>
+</tr>
+<tr>
+<td><strong>Shadows</strong></td>
+<td><code>shadow-sm</code> for cards, <code>shadow-xl shadow-teal-500/30</code> for hero elements</td>
+</tr>
+</tbody></table>
+<h3>Animations (Framer Motion)</h3>
+<table>
+<thead>
+<tr>
+<th>Element</th>
+<th>Animation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Login card</td>
+<td>Fade up on mount (<code>opacity: 0, y: 20</code> → <code>opacity: 1, y: 0</code>)</td>
+</tr>
+<tr>
+<td>Form validation errors</td>
+<td>Expand in height with fade</td>
+</tr>
+<tr>
+<td>Registration name field</td>
+<td>Slide in/out with height animation</td>
+</tr>
+<tr>
+<td>Dashboard table</td>
+<td>Container fades up; rows stagger with 50ms delay</td>
+</tr>
+<tr>
+<td>Test Status cards</td>
+<td>Stagger entrance with 50ms delay per card</td>
+</tr>
+<tr>
+<td>Modal</td>
+<td>Scale from 95% with fade; backdrop blur</td>
+</tr>
+<tr>
+<td>Toggle buttons</td>
+<td><code>scale-[1.02]</code> + shadow on active state</td>
+</tr>
+</tbody></table>
+<h3>Responsive Behavior</h3>
+<table>
+<thead>
+<tr>
+<th>Breakpoint</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Mobile (&lt; 640px)</td>
+<td>Single column forms, full-width search, hidden user info in nav, compact table</td>
+</tr>
+<tr>
+<td>Tablet (640–1024px)</td>
+<td>Two-column form grid, side-by-side search + actions</td>
+</tr>
+<tr>
+<td>Desktop (&gt; 1024px)</td>
+<td>Three-column profile fields, full nav with user info, 4-column stat grid</td>
+</tr>
+</tbody></table>
+<h3>Component Library</h3>
+<p>The project uses no external component library — all components are hand-built with Tailwind utility classes. The main reusable patterns are:</p>
+<ul>
+<li><strong>Toggle buttons</strong> (Done/N/A, Yes/No, Normal/Abnormal) — consistent styling pattern across all test sections</li>
+<li><strong>Glass panel</strong> — reusable <code>.glass-panel</code> CSS utility class</li>
+<li><strong>Section headers</strong> — icon + uppercase label + border-bottom pattern</li>
+</ul>
+<hr>
+<h2>10. Current User Flow</h2>
+<h3>First-Time Admin Setup</h3>
+<ol>
+<li>User opens the app → redirected to <code>/login</code></li>
+<li>Clicks &quot;Don&#39;t have an ID? Register here&quot;</li>
+<li>Enters full name + email → clicks Register</li>
+<li>System assigns <code>Admin</code> role (first user) → redirected to <code>/dashboard</code></li>
+<li>Dashboard shows empty employee list</li>
+<li>Admin clicks <strong>&quot;+ Add Registration&quot;</strong> → modal opens in &quot;new&quot; mode</li>
+<li>Admin fills in employee profile (SlNo, EmployeeID, FullName, Department, etc.)</li>
+<li>Admin fills medical test results as available</li>
+<li>Clicks <strong>Save Record</strong> → data sent to Google Sheet → modal closes → list refreshes</li>
+</ol>
+<h3>Returning Staff Login</h3>
+<ol>
+<li>User opens the app → if session exists in localStorage, auto-redirected to <code>/dashboard</code></li>
+<li>If no session → enters email on login page → clicks Sign In</li>
+<li>System looks up email in <code>SystemUsers</code> sheet → if found, logs in</li>
+<li>Staff sees employee list → searches by name/ID</li>
+<li>Clicks on an employee row → modal opens in &quot;edit&quot; mode</li>
+<li>Staff updates test results (only medical fields editable; profile fields disabled)</li>
+<li>Clicks <strong>Save Record</strong> → only changed fields sent to backend (smart merge)</li>
+</ol>
+<h3>Admin Viewing Stats</h3>
+<ol>
+<li>Admin clicks <strong>&quot;Test Status&quot;</strong> in navbar → navigates to <code>/test-status</code></li>
+<li>Sees 12 stat cards showing count + percentage + progress bar for each test category</li>
+<li>Clicks back arrow to return to dashboard</li>
+</ol>
+<hr>
+<h2>11. Business Logic</h2>
+<h3>Validation Rules (<code>MedicalRecordModal.tsx</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Rule</th>
+<th>Error Message</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Age</td>
+<td>Numeric, 0–150</td>
+<td>&quot;Please enter a valid age between 0 and 150.&quot;</td>
+</tr>
+<tr>
+<td>Height</td>
+<td>Numeric, 30–300 cm</td>
+<td>&quot;Please enter a valid height between 30 and 300 cm.&quot;</td>
+</tr>
+<tr>
+<td>Weight</td>
+<td>Numeric, 1–600 kg</td>
+<td>&quot;Please enter a valid weight between 1 and 600 kg.&quot;</td>
+</tr>
+<tr>
+<td>Pulse</td>
+<td>Numeric, 20–300 bpm</td>
+<td>&quot;Please enter a valid pulse rate between 20 and 300 bpm.&quot;</td>
+</tr>
+<tr>
+<td>BP</td>
+<td>Regex: <code>^\d{2,3}/\d{2,3}$</code></td>
+<td>&quot;Please enter blood pressure in the format &#39;systolic/diastolic&#39; (e.g. 120/80).&quot;</td>
+</tr>
+</tbody></table>
+<h3>Smart Merge Logic (<code>Code.gs</code>)</h3>
+<p>When updating an existing row, the backend performs a <strong>partial merge</strong>:</p>
+<ul>
+<li>Only fields present in the payload overwrite existing values</li>
+<li>Fields NOT in the payload retain their existing values</li>
+<li><code>Timestamp</code> is always updated to current time</li>
+</ul>
+<h3>Duplicate Detection</h3>
+<ul>
+<li><strong>Frontend</strong> (<code>Dashboard.tsx</code>): When adding a new record, checks if <code>EmployeeID</code> already exists in the loaded data</li>
+<li><strong>Backend</strong> (<code>Code.gs</code>): Searches by <code>SlNo</code> first, then by <code>EmployeeID</code> (case-insensitive) to find existing rows</li>
+</ul>
+<h3>Test Completion Counting (<code>TestStatus.tsx</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Stat Category</th>
+<th>Counted When</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Anthropometric</td>
+<td>Height OR Weight has a non-empty value</td>
+</tr>
+<tr>
+<td>Vital Signs</td>
+<td>BP OR Pulse has a non-empty value</td>
+</tr>
+<tr>
+<td>Blood Test</td>
+<td>Value is &quot;Done&quot; or &quot;Collected&quot;</td>
+</tr>
+<tr>
+<td>Urine Test</td>
+<td>Value is &quot;Done&quot; or &quot;Collected&quot;</td>
+</tr>
+<tr>
+<td>Sputum Test</td>
+<td>Value is &quot;Done&quot; or &quot;Collected&quot;</td>
+</tr>
+<tr>
+<td>Stool Test</td>
+<td>Value is &quot;Done&quot; or &quot;Collected&quot;</td>
+</tr>
+<tr>
+<td>Audiometry</td>
+<td>Right ear OR Left ear non-empty, OR Deaf = &quot;Yes&quot;</td>
+</tr>
+<tr>
+<td>Spirometry</td>
+<td>Value is &quot;Done&quot;</td>
+</tr>
+<tr>
+<td>ECG</td>
+<td>Value is &quot;Done&quot;</td>
+</tr>
+<tr>
+<td>X-ray</td>
+<td>Value is &quot;Done&quot;</td>
+</tr>
+<tr>
+<td>Color Blindness</td>
+<td>Value is &quot;Normal&quot; or &quot;Abnormal&quot;</td>
+</tr>
+<tr>
+<td>Vaccine</td>
+<td>Value is &quot;Done&quot;</td>
+</tr>
+</tbody></table>
+<h3>Role Assignment</h3>
+<ul>
+<li>The <strong>first user</strong> to register gets <code>Admin</code> role</li>
+<li>All subsequent users get <code>Employee</code> role</li>
+<li>No role management UI exists (roles cannot be changed after assignment)</li>
+</ul>
+<h3>User ID Generation</h3>
+<ul>
+<li>Format: <code>USR</code> + 4 random digits (e.g. <code>USR7342</code>)</li>
+<li>Generated client-side: <code>Math.floor(1000 + Math.random() * 9000)</code></li>
+<li>⚠️ Small collision risk with many users</li>
+</ul>
+<hr>
+<h2>12. Environment Variables</h2>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Purpose</th>
+<th>Required</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>VITE_GAS_URL</code></td>
+<td>Google Apps Script web app deployment URL</td>
+<td>✅ Yes</td>
+<td><code>https://script.google.com/macros/s/AKfycb.../exec</code></td>
+</tr>
+</tbody></table>
+<div class="alert alert-important">
+<strong>IMPORTANT:</strong> This is the **only** environment variable. It must be set in a `.env` file at the project root. The `VITE_` prefix is required for Vite to expose it to the browser.
+</div><hr>
+<h2>13. Third-Party Integrations</h2>
+<h3>Google Apps Script (GAS)</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Service</strong></td>
+<td>Google Apps Script</td>
+</tr>
+<tr>
+<td><strong>Purpose</strong></td>
+<td>Serverless backend — handles all CRUD operations on Google Sheets</td>
+</tr>
+<tr>
+<td><strong>Auth Method</strong></td>
+<td>Deployed as web app with &quot;Anyone&quot; access (no auth needed for API calls)</td>
+</tr>
+<tr>
+<td><strong>Configuration</strong></td>
+<td>Code is in <code>Code.gs</code>; deployed separately via Apps Script editor; URL set in <code>.env</code></td>
+</tr>
+<tr>
+<td><strong>Key Configs</strong></td>
+<td><code>SCRIPT_VERSION = &quot;2.0&quot;</code>, <code>RECORDS_SHEET = &quot;MedicalRecords&quot;</code>, <code>USERS_SHEET = &quot;SystemUsers&quot;</code></td>
+</tr>
+</tbody></table>
+<h3>Google Sheets</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Service</strong></td>
+<td>Google Sheets</td>
+</tr>
+<tr>
+<td><strong>Purpose</strong></td>
+<td>Database — stores all employee records and system users</td>
+</tr>
+<tr>
+<td><strong>Auth Method</strong></td>
+<td>Accessed via GAS (inherits spreadsheet owner&#39;s permissions)</td>
+</tr>
+<tr>
+<td><strong>Configuration</strong></td>
+<td>Sheet names must match constants in Code.gs; headers are auto-initialized</td>
+</tr>
+</tbody></table>
+<h3>Vercel</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Service</strong></td>
+<td>Vercel</td>
+</tr>
+<tr>
+<td><strong>Purpose</strong></td>
+<td>Static site hosting + CI/CD</td>
+</tr>
+<tr>
+<td><strong>Auth Method</strong></td>
+<td>Git-based deployment (auto-deploy on push)</td>
+</tr>
+<tr>
+<td><strong>Configuration</strong></td>
+<td><code>vercel.json</code> — SPA rewrite rule: all routes → <code>/index.html</code></td>
+</tr>
+</tbody></table>
+<h3>Google Fonts</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Service</strong></td>
+<td>Google Fonts CDN</td>
+</tr>
+<tr>
+<td><strong>Purpose</strong></td>
+<td>Loads Inter font family</td>
+</tr>
+<tr>
+<td><strong>Configuration</strong></td>
+<td>Imported in <code>index.css</code> via <code>@import url(...)</code></td>
+</tr>
+</tbody></table>
+<hr>
+<h2>14. Known Issues</h2>
+<h3>🔴 Security Concerns</h3>
+<table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>Severity</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>No password authentication</td>
+<td>🔴 Critical</td>
+<td>Anyone who knows a registered email can log in</td>
+</tr>
+<tr>
+<td>No backend authorization</td>
+<td>🔴 Critical</td>
+<td>Role checks are UI-only; direct API calls bypass all restrictions</td>
+</tr>
+<tr>
+<td>GAS URL exposed in frontend</td>
+<td>🟡 Medium</td>
+<td>URL is in client-side JS; anyone can call the API directly</td>
+</tr>
+<tr>
+<td>No CSRF protection</td>
+<td>🟡 Medium</td>
+<td>POST endpoint accepts requests from any origin</td>
+</tr>
+<tr>
+<td>Session never expires</td>
+<td>🟡 Medium</td>
+<td>localStorage session persists indefinitely</td>
+</tr>
+<tr>
+<td>User IDs may collide</td>
+<td>🟢 Low</td>
+<td><code>USR</code> + 4 random digits has collision potential at scale</td>
+</tr>
+</tbody></table>
+<h3>🟡 Technical Debt</h3>
+<table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Unused template files</td>
+<td><code>App.css</code> contains Vite template CSS not used by the app; <code>hero.png</code>, <code>react.svg</code>, <code>vite.svg</code> are unused assets</td>
+</tr>
+<tr>
+<td>README not updated</td>
+<td><code>README.md</code> still contains default Vite template content</td>
+</tr>
+<tr>
+<td>God Context</td>
+<td><code>AuthContext.tsx</code> handles auth, data fetching, and CRUD — should be split</td>
+</tr>
+<tr>
+<td>Large modal component</td>
+<td><code>MedicalRecordModal.tsx</code> is 528 lines — should be decomposed into sub-components</td>
+</tr>
+<tr>
+<td>Logo file size</td>
+<td><code>logo.jpeg</code> is 933KB — should be compressed/converted to WebP</td>
+</tr>
+<tr>
+<td><code>any</code> types</td>
+<td>Several <code>any</code> casts in <code>api.ts</code> and <code>AuthContext.tsx</code></td>
+</tr>
+<tr>
+<td>No error boundary</td>
+<td>No React error boundary for graceful failure handling</td>
+</tr>
+<tr>
+<td><code>Content-Type: text/plain</code></td>
+<td>POST requests use <code>text/plain</code> instead of <code>application/json</code> (GAS CORS workaround)</td>
+</tr>
+</tbody></table>
+<h3>🟡 Performance Issues</h3>
+<table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Full data load</td>
+<td>All employee records loaded on every page load — no pagination</td>
+</tr>
+<tr>
+<td>No caching</td>
+<td>Data refetched completely on every refresh</td>
+</tr>
+<tr>
+<td>No loading skeletons</td>
+<td>Only spinner shown during data load; no skeleton UI</td>
+</tr>
+<tr>
+<td>Staggered row animations</td>
+<td>With 100+ employees, 50ms stagger delay causes slow visual rendering</td>
+</tr>
+</tbody></table>
+<h3>🟡 Scalability Concerns</h3>
+<table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Google Sheets limits</td>
+<td>Max 10 million cells; GAS 6min execution timeout; 30 simultaneous users</td>
+</tr>
+<tr>
+<td>No indexing</td>
+<td>Full sheet scan on every write operation</td>
+</tr>
+<tr>
+<td>Script lock contention</td>
+<td>Single lock for all writes — bottleneck under concurrent use</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>15. Future Roadmap</h2>
+<h3>Planned / Incomplete Features</h3>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Priority</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Password authentication</td>
+<td>🔴 High</td>
+<td>Add password hashing and proper session tokens</td>
+</tr>
+<tr>
+<td>Role management UI</td>
+<td>🟡 Medium</td>
+<td>Allow admins to promote/demote users</td>
+</tr>
+<tr>
+<td>Export to PDF/CSV</td>
+<td>🟡 Medium</td>
+<td>Export individual or bulk medical reports</td>
+</tr>
+<tr>
+<td>Print medical record</td>
+<td>🟡 Medium</td>
+<td>Printable view of employee medical summary</td>
+</tr>
+<tr>
+<td>Real-time sync</td>
+<td>🟡 Medium</td>
+<td>WebSocket or polling for live data updates across tabs</td>
+</tr>
+<tr>
+<td>Pagination</td>
+<td>🟡 Medium</td>
+<td>Server-side pagination for large employee lists</td>
+</tr>
+<tr>
+<td>Data validation on backend</td>
+<td>🟡 Medium</td>
+<td>Mirror frontend validation rules in Code.gs</td>
+</tr>
+<tr>
+<td>Offline mode</td>
+<td>🟢 Low</td>
+<td>PWA support for areas with poor connectivity</td>
+</tr>
+<tr>
+<td>Photo capture</td>
+<td>🟢 Low</td>
+<td>Attach employee photos to records</td>
+</tr>
+<tr>
+<td>Multi-camp support</td>
+<td>🟢 Low</td>
+<td>Support multiple concurrent medical camps</td>
+</tr>
+<tr>
+<td>Notification system</td>
+<td>🟢 Low</td>
+<td>Alert admins when test completion reaches thresholds</td>
+</tr>
+</tbody></table>
+<h3>Recommended Improvements</h3>
+<ol>
+<li><strong>Migrate database</strong> from Google Sheets to Firebase/Supabase for real-time sync and proper auth</li>
+<li><strong>Add backend authorization</strong> — validate user role in Code.gs before allowing writes</li>
+<li><strong>Compress logo</strong> — convert 933KB JPEG to optimized WebP (~50KB)</li>
+<li><strong>Split AuthContext</strong> into <code>AuthContext</code> + <code>EmployeeContext</code> + <code>useEmployeeApi</code> hook</li>
+<li><strong>Decompose MedicalRecordModal</strong> into section sub-components</li>
+<li><strong>Add error boundaries</strong> with fallback UI</li>
+<li><strong>Remove unused template files</strong> (App.css, hero.png, react.svg, vite.svg)</li>
+<li><strong>Update README</strong> with actual project documentation</li>
+</ol>
+<hr>
+<h2>16. Development History</h2>
+<h3>Major Commits (37 total, chronological bottom-to-top)</h3>
+<table>
+<thead>
+<tr>
+<th>Commit</th>
+<th>What Changed</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>a48d251</code> first commit</td>
+<td>Initial project creation</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>fae3dc3</code> Initial</td>
+<td>Vite + React + TypeScript scaffold</td>
+<td>Base template setup</td>
+</tr>
+<tr>
+<td><code>2e563fb</code> Trigger Vercel rebuild</td>
+<td>—</td>
+<td>Clean deployment</td>
+</tr>
+<tr>
+<td><code>d7d688d</code> Smart merge</td>
+<td>Backend <code>handleSaveRow</code> with partial merge</td>
+<td>Multiple staff stations updating different fields simultaneously</td>
+</tr>
+<tr>
+<td><code>f95a09f</code> Add SlNo field</td>
+<td>Serial number tracking</td>
+<td>Camp organizers track by serial number, not just employee ID</td>
+</tr>
+<tr>
+<td><code>5e642dd</code> Statistics dashboard</td>
+<td>Test completion widget</td>
+<td>Admins needed at-a-glance camp progress</td>
+</tr>
+<tr>
+<td><code>73dcfd8</code> Fix search crash</td>
+<td>String coercion for numerical IDs</td>
+<td>EmployeeIDs sometimes come as numbers from Sheets</td>
+</tr>
+<tr>
+<td><code>207ddaf</code> Add Department, Age, Gender</td>
+<td>New profile fields</td>
+<td>Medical records need demographic data</td>
+</tr>
+<tr>
+<td><code>9387bd0</code> Restrict SlNo editing</td>
+<td>Admin-only SlNo field</td>
+<td>Prevent staff from changing serial numbers</td>
+</tr>
+<tr>
+<td><code>d19f0c3</code> vercel.json</td>
+<td>SPA rewrite rules</td>
+<td>Fix 404 on page refresh (SPA routing)</td>
+</tr>
+<tr>
+<td><code>cf79681</code> Vision + Vaccine fields</td>
+<td>New test types</td>
+<td>Camp requires vision screening and vaccination tracking</td>
+</tr>
+<tr>
+<td><code>29c24c0</code> Registration option</td>
+<td>Admin &quot;Add Registration&quot; button</td>
+<td>Admins need to register employees on-site</td>
+</tr>
+<tr>
+<td><code>8ca75a5</code> Prevent duplicates</td>
+<td>Client-side EmployeeID uniqueness check</td>
+<td>Staff accidentally creating duplicate records</td>
+</tr>
+<tr>
+<td><code>c671b2b</code> Audiometry section</td>
+<td>Ear test fields + Deaf indicator</td>
+<td>Camp requires hearing tests</td>
+</tr>
+<tr>
+<td><code>73f20ae</code> Color blindness field</td>
+<td>Vision screening expansion</td>
+<td>Occupational health requirement</td>
+</tr>
+<tr>
+<td><code>7fa6f86</code> Form restructure</td>
+<td>Reordered sections to match medical camp workflow</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>e0a987f</code> → <code>c74d8f1</code> Branding</td>
+<td>Genetik Health logo, navbar styling</td>
+<td>Client branding requirements</td>
+</tr>
+<tr>
+<td><code>e425e17</code> Test Status page</td>
+<td>Separate page for stats</td>
+<td>Stats dashboard was cluttering the main page</td>
+</tr>
+<tr>
+<td><code>03867fb</code> Session persistence</td>
+<td>localStorage for user state</td>
+<td>Users were logged out on every page refresh</td>
+</tr>
+<tr>
+<td><code>d806c3c</code> → <code>45aa8bb</code> Deduplication fixes</td>
+<td>Multiple iterations fixing record lookup</td>
+<td>Backend was creating duplicates instead of updating existing records</td>
+</tr>
+<tr>
+<td><code>51d145c</code> Bug fix batch</td>
+<td>Backend validation, stats counting, accessibility</td>
+<td>Comprehensive cleanup pass</td>
+</tr>
+</tbody></table>
+<h3>Key Architectural Decisions</h3>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Rationale</th>
+<th>Alternatives Considered</th>
+<th>Tradeoff</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Google Sheets as DB</td>
+<td>Zero cost, familiar to client, easy data export</td>
+<td>Firebase, Supabase, PostgreSQL</td>
+<td>Limited scalability, no real-time, weak security</td>
+</tr>
+<tr>
+<td>Google Apps Script backend</td>
+<td>Free serverless, tight Sheets integration</td>
+<td>Vercel serverless functions, AWS Lambda</td>
+<td>6min timeout, limited debugging, no proper auth framework</td>
+</tr>
+<tr>
+<td>Email-only auth</td>
+<td>Simplicity for camp environment (shared devices, quick login)</td>
+<td>Google OAuth, email/password, magic links</td>
+<td>No security; anyone with an email can impersonate</td>
+</tr>
+<tr>
+<td>TailwindCSS</td>
+<td>Rapid development, consistent design tokens</td>
+<td>Vanilla CSS, CSS Modules, styled-components</td>
+<td>Bundle size, learning curve</td>
+</tr>
+<tr>
+<td>Single AuthContext</td>
+<td>Simplicity — one provider for everything</td>
+<td>Separate contexts for auth vs data</td>
+<td>God object anti-pattern, coupled concerns</td>
+</tr>
+<tr>
+<td>Client-side search</td>
+<td>All data loaded anyway; instant filtering</td>
+<td>Backend search API</td>
+<td>Won&#39;t scale past ~1000 records</td>
+</tr>
+<tr>
+<td><code>text/plain</code> Content-Type</td>
+<td>GAS rejects <code>application/json</code> from cross-origin requests</td>
+<td>CORS proxy, GAS doPost parsing</td>
+<td>Unconventional, may confuse future developers</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>17. Current Code Context</h2>
+<h3>Critical Files to Understand</h3>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Lines</th>
+<th>Why It&#39;s Critical</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AuthContext.tsx</code></td>
+<td>132</td>
+<td><strong>Central nervous system</strong> — handles all auth state, data fetching, and employee CRUD. Every component depends on it.</td>
+</tr>
+<tr>
+<td><code>MedicalRecordModal.tsx</code></td>
+<td>528</td>
+<td><strong>The main feature</strong> — the entire medical data entry form. Most changes will touch this file.</td>
+</tr>
+<tr>
+<td><code>Code.gs</code></td>
+<td>189</td>
+<td><strong>The backend</strong> — all server-side logic. Changes here require redeployment in Google Apps Script editor.</td>
+</tr>
+<tr>
+<td><code>api.ts</code></td>
+<td>71</td>
+<td><strong>API layer</strong> — all HTTP communication with the backend.</td>
+</tr>
+<tr>
+<td><code>types/index.ts</code></td>
+<td>46</td>
+<td><strong>Data contracts</strong> — <code>Employee</code>, <code>SystemUser</code>, <code>ApiResponse</code> interfaces.</td>
+</tr>
+<tr>
+<td><code>App.tsx</code></td>
+<td>67</td>
+<td><strong>Routing</strong> — all routes, guards, and provider hierarchy.</td>
+</tr>
+</tbody></table>
+<h3>Important Functions</h3>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>login</code></td>
+<td>AuthContext</td>
+<td>Fetches SystemUsers, finds by email, sets state + localStorage</td>
+</tr>
+<tr>
+<td><code>register</code></td>
+<td>AuthContext</td>
+<td>Creates new user with role assignment logic</td>
+</tr>
+<tr>
+<td><code>updateEmployee</code></td>
+<td>AuthContext</td>
+<td>Sends partial employee update with <code>UpdatedBy</code> stamp</td>
+</tr>
+<tr>
+<td><code>refreshData</code></td>
+<td>AuthContext</td>
+<td>Fetches all MedicalRecords and updates state</td>
+</tr>
+<tr>
+<td><code>handleSaveRow</code></td>
+<td>Code.gs</td>
+<td>Core backend CRUD with locking and smart merge</td>
+</tr>
+<tr>
+<td><code>handleSubmit</code></td>
+<td>MedicalRecordModal</td>
+<td>Form validation + diff computation + save</td>
+</tr>
+<tr>
+<td><code>testStats</code></td>
+<td>TestStatus</td>
+<td>Computes completion counts across all test categories</td>
+</tr>
+<tr>
+<td><code>cn</code></td>
+<td>utils</td>
+<td>Merges Tailwind classes with conflict resolution</td>
+</tr>
+</tbody></table>
+<h3>Important Hooks</h3>
+<table>
+<thead>
+<tr>
+<th>Hook</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>useAuth()</code></td>
+<td>Access auth state, employees list, login/logout/register/updateEmployee/refreshData</td>
+</tr>
+<tr>
+<td><code>useNavigate()</code></td>
+<td>React Router navigation</td>
+</tr>
+<tr>
+<td><code>useMemo()</code></td>
+<td>Memoized search filtering and test stat computation</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>18. AI Handover Summary</h2>
+<h3>What the New AI Must Know</h3>
+<ol>
+<li><p><strong>This is a medical camp management tool</strong> for Genetik Health. It tracks 15+ medical tests for employees attending corporate health camps.</p>
+</li>
+<li><p><strong>The architecture is: React SPA → Google Apps Script → Google Sheets.</strong> There is no traditional database or backend server.</p>
+</li>
+<li><p><strong>Code.gs is NOT deployed from this repo.</strong> It lives in Google Apps Script editor and must be manually copy-pasted and redeployed there. The file in this repo is a reference copy.</p>
+</li>
+<li><p><strong>The <code>VITE_GAS_URL</code> env var points to a live deployed GAS web app.</strong> Do not change it unless redeploying the backend.</p>
+</li>
+<li><p><strong>AuthContext is the God Object.</strong> It handles authentication, employee data, and all CRUD operations. Every page and component depends on it.</p>
+</li>
+<li><p><strong>POST requests use <code>text/plain</code> Content-Type.</strong> This is NOT a mistake — it&#39;s required because Google Apps Script blocks <code>application/json</code> from cross-origin requests (CORS preflight issue).</p>
+</li>
+<li><p><strong>There is no real security.</strong> No passwords, no tokens, no backend auth. This was a deliberate tradeoff for simplicity in a controlled camp environment.</p>
+</li>
+</ol>
+<h3>Common Mistakes to Avoid</h3>
+<table>
+<thead>
+<tr>
+<th>Mistake</th>
+<th>Explanation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>❌ Changing POST Content-Type to <code>application/json</code></td>
+<td>GAS will reject the CORS preflight. Must use <code>text/plain</code>.</td>
+</tr>
+<tr>
+<td>❌ Adding fields without updating Code.gs headers</td>
+<td>New columns won&#39;t appear in the sheet unless added to the <code>recordsHeaders</code> array in <code>initSheets()</code></td>
+</tr>
+<tr>
+<td>❌ Forgetting to redeploy Code.gs</td>
+<td>Editing Code.gs in this repo does nothing. Must copy to GAS editor and create a new deployment.</td>
+</tr>
+<tr>
+<td>❌ Trusting <code>user.Role</code> from localStorage</td>
+<td>A user can modify localStorage to grant themselves Admin. Never trust client-side role checks for security.</td>
+</tr>
+<tr>
+<td>❌ Assuming EmployeeID is always a string</td>
+<td>Google Sheets may return numeric IDs as numbers. Always coerce with <code>String()</code>.</td>
+</tr>
+<tr>
+<td>❌ Breaking the SlNo → EmployeeID lookup priority</td>
+<td>The backend deliberately checks SlNo first because multiple employees can share EmployeeIDs across departments.</td>
+</tr>
+</tbody></table>
+<h3>Architectural Constraints</h3>
+<ul>
+<li><strong>Google Sheets cell limit</strong>: 10 million cells total across all sheets</li>
+<li><strong>GAS execution timeout</strong>: 6 minutes per invocation</li>
+<li><strong>GAS concurrent users</strong>: ~30 simultaneous users before throttling</li>
+<li><strong>No WebSocket/SSE support</strong>: GAS only supports request-response</li>
+<li><strong>No file uploads</strong>: GAS web apps don&#39;t support multipart form data easily</li>
+</ul>
+<h3>Coding Conventions</h3>
+<ul>
+<li><strong>TypeScript</strong> with strict mode for app code</li>
+<li><strong>TailwindCSS</strong> utility classes (no CSS modules or styled-components)</li>
+<li><strong>Functional components</strong> with hooks (no class components)</li>
+<li><strong>Framer Motion</strong> for all animations</li>
+<li><strong>Lucide React</strong> for all icons</li>
+<li><strong><code>cn()</code> utility</strong> for conditional class merging</li>
+<li><strong>Teal</strong> as primary color, <strong>Slate</strong> as neutral, <strong>Emerald</strong> for gradients</li>
+<li><strong>Git commit style</strong>: <code>type: description</code> (feat/fix/style/chore prefixes)</li>
+</ul>
+<h3>Recommended Next Steps</h3>
+<ol>
+<li>Add password authentication or migrate to Google OAuth</li>
+<li>Split <code>AuthContext</code> into focused contexts</li>
+<li>Add backend role validation in Code.gs</li>
+<li>Compress the logo image</li>
+<li>Add error boundaries</li>
+<li>Add loading skeletons for better UX</li>
+<li>Remove unused template files</li>
+</ol>
+<hr>
+<h2>19. Change Request Guidance</h2>
+<h3>Adding a New Medical Test Field</h3>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Files Affected</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1. Add field to <code>Employee</code> interface</td>
+<td><code>types/index.ts</code></td>
+</tr>
+<tr>
+<td>2. Add column header to <code>recordsHeaders</code> in <code>initSheets()</code></td>
+<td><code>Code.gs</code> (redeploy required)</td>
+</tr>
+<tr>
+<td>3. Add form input/toggle to appropriate section</td>
+<td><code>MedicalRecordModal.tsx</code></td>
+</tr>
+<tr>
+<td>4. If countable, add to <code>testStats</code> computation</td>
+<td><code>TestStatus.tsx</code></td>
+</tr>
+<tr>
+<td>5. Test: Submit form → verify data in Google Sheet → verify stats card</td>
+<td></td>
+</tr>
+</tbody></table>
+<h3>Adding a New Page/Route</h3>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Files Affected</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1. Create page component</td>
+<td><code>src/pages/NewPage.tsx</code></td>
+</tr>
+<tr>
+<td>2. Add route to <code>AppRoutes</code></td>
+<td><code>App.tsx</code></td>
+</tr>
+<tr>
+<td>3. Add <code>ProtectedRoute</code> wrapper if auth required</td>
+<td><code>App.tsx</code></td>
+</tr>
+<tr>
+<td>4. Add navigation link</td>
+<td><code>Dashboard.tsx</code> navbar section</td>
+</tr>
+<tr>
+<td>5. Test: Navigation works, auth guard works, Vercel SPA rewrite handles the route</td>
+<td></td>
+</tr>
+</tbody></table>
+<h3>Modifying User Roles/Permissions</h3>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Files Affected</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1. Update <code>SystemUser.Role</code> union type</td>
+<td><code>types/index.ts</code></td>
+</tr>
+<tr>
+<td>2. Update role assignment logic</td>
+<td><code>AuthContext.tsx</code></td>
+</tr>
+<tr>
+<td>3. Update UI guards (<code>user?.Role === &#39;Admin&#39;</code> checks)</td>
+<td><code>Dashboard.tsx</code>, <code>TestStatus.tsx</code></td>
+</tr>
+<tr>
+<td>4. (Ideally) Add backend role validation</td>
+<td><code>Code.gs</code></td>
+</tr>
+</tbody></table>
+<h3>Changing the Database Schema</h3>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1. Update <code>recordsHeaders</code> or <code>usersHeaders</code> in Code.gs</td>
+<td>Add/rename columns</td>
+</tr>
+<tr>
+<td>2. Redeploy Code.gs</td>
+<td>New deployment URL (update <code>.env</code> if URL changes)</td>
+</tr>
+<tr>
+<td>3. Update TypeScript interfaces</td>
+<td><code>types/index.ts</code></td>
+</tr>
+<tr>
+<td>4. Update any components that read/write the changed fields</td>
+<td>—</td>
+</tr>
+<tr>
+<td>5. Existing data migration</td>
+<td>May need to manually update existing Google Sheet columns</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>20. Full Project Summary</h2>
+<blockquote>
+<p><strong>Camp</strong> is a medical camp management web application built for <strong>Genetik Health</strong> to digitize employee health screening at corporate medical camps.</p>
+</blockquote>
+<p><strong>Architecture</strong>: React 19 + TypeScript SPA (hosted on Vercel) communicates with a Google Apps Script backend that reads/writes a Google Sheets &quot;database.&quot;</p>
+<p><strong>What it does</strong>: Medical staff log in with their email, view a searchable list of registered employees, and record results for 15+ medical tests (blood, urine, vision, hearing, ECG, X-ray, vitals, etc.) through a comprehensive modal form. Admins can register new employees and view camp-wide test completion statistics on a dedicated dashboard.</p>
+<p><strong>Key technical facts</strong>:</p>
+<ul>
+<li><strong>3 routes</strong>: Login, Dashboard, Test Status (Admin-only)</li>
+<li><strong>1 React component modal</strong> handles all medical data entry (528 lines)</li>
+<li><strong>1 React Context</strong> manages all state (auth + data + CRUD)</li>
+<li><strong>1 Google Apps Script</strong> file is the entire backend (189 lines)</li>
+<li><strong>2 Google Sheets</strong> serve as the database: <code>MedicalRecords</code> (28 columns) + <code>SystemUsers</code> (5 columns)</li>
+<li><strong>Smart merge</strong>: Backend only overwrites changed fields, preserving concurrent updates from different stations</li>
+<li><strong>Deduplication</strong>: Record lookup prioritizes SlNo, then EmployeeID (case-insensitive)</li>
+<li><strong>No real security</strong>: Email-only auth, no passwords, no backend authorization</li>
+</ul>
+<p><strong>To run locally</strong>: <code>npm run dev</code> (requires <code>.env</code> with <code>VITE_GAS_URL</code>)</p>
+<p><strong>To deploy</strong>: Push to Git → Vercel auto-deploys. Backend changes require separate Code.gs redeployment in Google Apps Script editor.</p>
+<p><strong>Biggest risks</strong>: No auth security, Google Sheets scalability limits (~30 concurrent users, 10M cell limit), and the God Context anti-pattern making the codebase harder to maintain as it grows.</p>
+
+<button class="print-btn no-print" onclick="window.print()">📄 Save as PDF (Ctrl+P)</button>
+</body>
+</html>
