@@ -343,8 +343,25 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const updateEmployee = async (employeeToUpdate: Employee) => {
     if (!user) return false;
     
+    // Find if the employee already exists locally
+    const existingEmp = employees.find(emp => 
+      (employeeToUpdate.SlNo && String(emp.SlNo) === String(employeeToUpdate.SlNo)) ||
+      (employeeToUpdate.EmployeeID && String(emp.EmployeeID).toLowerCase() === String(employeeToUpdate.EmployeeID).toLowerCase())
+    );
+
+    // If it is a new employee, calculate next SlNo
+    let SlNo = employeeToUpdate.SlNo;
+    if (!existingEmp) {
+      const maxSlNo = employees.reduce((max, emp) => {
+        const num = Number(emp.SlNo);
+        return isNaN(num) ? max : Math.max(max, num);
+      }, 0);
+      SlNo = String(maxSlNo + 1);
+    }
+
     const updatedEmployee = {
       ...employeeToUpdate,
+      SlNo,
       UpdatedBy: user.FullName
     };
 
@@ -355,8 +372,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       previousEmployeesRef.current = prev;
       
       const index = prev.findIndex(emp => 
-        (employeeToUpdate.SlNo && String(emp.SlNo) === String(employeeToUpdate.SlNo)) ||
-        (employeeToUpdate.EmployeeID && String(emp.EmployeeID).toLowerCase() === String(employeeToUpdate.EmployeeID).toLowerCase())
+        (updatedEmployee.SlNo && String(emp.SlNo) === String(updatedEmployee.SlNo)) ||
+        (updatedEmployee.EmployeeID && String(emp.EmployeeID).toLowerCase() === String(updatedEmployee.EmployeeID).toLowerCase())
       );
 
       if (index > -1) {
@@ -367,12 +384,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         };
         return updatedList;
       } else {
-        const maxSlNo = prev.reduce((max, emp) => {
-          const num = Number(emp.SlNo);
-          return isNaN(num) ? max : Math.max(max, num);
-        }, 0);
-        const SlNo = employeeToUpdate.SlNo || String(maxSlNo + 1);
-        return [...prev, { ...updatedEmployee, SlNo } as Employee];
+        return [...prev, updatedEmployee];
       }
     });
 

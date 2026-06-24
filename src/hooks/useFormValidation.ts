@@ -7,6 +7,8 @@ export interface ValidationErrors {
   Weight?: string;
   Pulse?: string;
   BP?: string;
+  EmployeeID?: string;
+  FullName?: string;
 }
 
 export function useFormValidation() {
@@ -14,6 +16,14 @@ export function useFormValidation() {
 
   const validate = (formData: Partial<Employee>): { isValid: boolean; errors: ValidationErrors } => {
     const newErrors: ValidationErrors = {};
+
+    if (!formData.EmployeeID || !formData.EmployeeID.trim()) {
+      newErrors.EmployeeID = "Employee ID is required.";
+    }
+
+    if (!formData.FullName || !formData.FullName.trim()) {
+      newErrors.FullName = "Full Name is required.";
+    }
 
     if (formData.Age) {
       const ageVal = Number(formData.Age);

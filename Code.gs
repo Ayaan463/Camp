@@ -155,24 +155,39 @@ function handleSaveRow(sheet, payload) {
       });
     }
     
-    if (slNoIndex > -1 && normalizedPayload["slno"]) {
-      const targetSlNo = normalizeString(normalizedPayload["slno"]);
+    const targetEmployeeId = normalizedPayload["employeeid"] ? normalizeString(normalizedPayload["employeeid"]) : "";
+    const targetSlNo = normalizedPayload["slno"] ? normalizeString(normalizedPayload["slno"]) : "";
+
+    // 1. Primary Lookup: Search by unique EmployeeID
+    if (employeeIdIndex > -1 && targetEmployeeId) {
       for (let i = 1; i < dataRange.length; i++) {
-        if (normalizeString(dataRange[i][slNoIndex]) === targetSlNo) {
+        if (normalizeString(dataRange[i][employeeIdIndex]) === targetEmployeeId) {
           rowIndexToUpdate = i + 1;
           break;
         }
       }
     }
 
-    if (rowIndexToUpdate === -1 && employeeIdIndex > -1 && normalizedPayload["employeeid"]) {
-      const targetId = normalizeString(normalizedPayload["employeeid"]);
+    // 2. Secondary Lookup Fallback: Search by SlNo (only if not found by EmployeeID)
+    if (rowIndexToUpdate === -1 && slNoIndex > -1 && targetSlNo) {
       for (let i = 1; i < dataRange.length; i++) {
-        if (normalizeString(dataRange[i][employeeIdIndex]) === targetId) {
-          rowIndexToUpdate = i + 1;
-          break;
+        const rowEmployeeId = employeeIdIndex > -1 ? normalizeString(dataRange[i][employeeIdIndex]) : "";
+        // Only match by SlNo if the row has no EmployeeID or it matches our target ID
+        if (normalizeString(dataRange[i][slNoIndex]) === targetSlNo) {
+          if (!rowEmployeeId || rowEmployeeId === targetEmployeeId) {
+            rowIndexToUpdate = i + 1;
+            break;
+          }
         }
       }
+    }
+
+    // Log exact payload reaching backend and selected row
+    console.log("handleSaveRow payload reaching backend:", JSON.stringify(payload));
+    if (rowIndexToUpdate > -1) {
+      console.log("Row selected for update:", rowIndexToUpdate, "for EmployeeID:", targetEmployeeId);
+    } else {
+      console.log("No matching row found. Appending new record.");
     }
     
     normalizedPayload["timestamp"] = new Date().toISOString();
