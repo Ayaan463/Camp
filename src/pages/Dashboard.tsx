@@ -159,7 +159,7 @@ export default function Dashboard() {
                 {visibleEmployees.length > 0 ? (
                   visibleEmployees.map((emp, idx) => (
                     <EmployeeRow
-                      key={emp.EmployeeID || idx}
+                      key={`${emp.EmployeeID || 'emp'}-${idx}`}
                       employee={emp}
                       index={idx}
                       onClick={() => handleEdit(emp)}
