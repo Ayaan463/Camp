@@ -23,22 +23,27 @@ export default function TestStatus() {
       ColorBlindness: 0,
       Vaccine: 0,
     };
+    
+    const trimString = (val: any): string => {
+      if (val === null || val === undefined) return '';
+      return String(val).trim();
+    };
 
-    const isMatch = (val: string | undefined, targets: string[]) => {
-      const normalized = (val || '').trim().toLowerCase();
+    const isMatch = (val: any, targets: string[]) => {
+      const normalized = trimString(val).toLowerCase();
       return targets.some(target => target.toLowerCase() === normalized);
     };
     
     employees.forEach(emp => {
-      if ((emp.Height && emp.Height.trim()) || (emp.Weight && emp.Weight.trim())) stats.Anthropometric++;
-      if ((emp.BP && emp.BP.trim()) || (emp.Pulse && emp.Pulse.trim())) stats.VitalSigns++;
+      if (trimString(emp.Height) || trimString(emp.Weight)) stats.Anthropometric++;
+      if (trimString(emp.BP) || trimString(emp.Pulse)) stats.VitalSigns++;
       if (isMatch(emp.BloodTest, ['Done', 'Collected'])) stats.BloodTest++;
       if (isMatch(emp.UrineTest, ['Done', 'Collected'])) stats.UrineTest++;
       if (isMatch(emp.SputumTest, ['Done', 'Collected'])) stats.SputumTest++;
       if (isMatch(emp.StoolTest, ['Done', 'Collected'])) stats.StoolTest++;
-      if ((emp.AudiometryRightEar && emp.AudiometryRightEar.trim()) || 
-          (emp.AudiometryLeftEar && emp.AudiometryLeftEar.trim()) || 
-          (emp.Deaf && emp.Deaf.trim().toLowerCase() === 'yes')) {
+      if (trimString(emp.AudiometryRightEar) || 
+          trimString(emp.AudiometryLeftEar) || 
+          isMatch(emp.Deaf, ['yes'])) {
         stats.Audiometry++;
       }
       if (isMatch(emp.Spirometry, ['Done'])) stats.Spirometry++;
