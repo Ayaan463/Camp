@@ -48,14 +48,18 @@ function setupHeaders(sheet, headers) {
 
 function doPost(e) {
   try {
-    initSheets();
     const data = JSON.parse(e.postData.contents);
     const action = data.action;
     const targetSheetName = data.sheetName || RECORDS_SHEET;
-    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(targetSheetName);
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sheet = ss.getSheetByName(targetSheetName);
 
     if (!sheet) {
-       return buildResponse({ error: "Sheet not found" }, 400);
+      initSheets();
+      sheet = ss.getSheetByName(targetSheetName);
+      if (!sheet) {
+        return buildResponse({ error: "Sheet not found" }, 400);
+      }
     }
 
     if (action === "addRow" || action === "updateRow") {
@@ -70,18 +74,22 @@ function doPost(e) {
 
 function doGet(e) {
   try {
-    initSheets();
     const action = e.parameter.action;
     const targetSheetName = e.parameter.sheetName || RECORDS_SHEET;
-    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(targetSheetName);
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sheet = ss.getSheetByName(targetSheetName);
     
     if (!sheet) {
-       return buildResponse({ error: "Sheet not found" }, 400);
+      initSheets();
+      sheet = ss.getSheetByName(targetSheetName);
+      if (!sheet) {
+        return buildResponse({ error: "Sheet not found" }, 400);
+      }
     }
 
     if (action === "fetchData") {
       const data = sheet.getDataRange().getValues();
-      const headers = data[0];
+      const headers = data[0] || [];
       const rows = data.slice(1);
       
       const json = rows.map(row => {
@@ -104,13 +112,9 @@ function doGet(e) {
 function handleSaveRow(sheet, payload) {
   const lock = LockService.getScriptLock();
   try {
-    // Wait for the lock up to 15 seconds
     lock.waitLock(15000);
 
-    // Use getLastRow and getLastColumn to be robust against empty columns on the left
-    const lastRow = Math.max(sheet.getLastRow(), 1);
-    const lastCol = Math.max(sheet.getLastColumn(), 1);
-    const dataRange = sheet.getRange(1, 1, lastRow, lastCol).getValues();
+    const dataRange = sheet.getDataRange().getValues();
     const headers = dataRange[0] || [];
     
     const normalizeString = str => String(str || "").trim().toLowerCase();
@@ -122,7 +126,6 @@ function handleSaveRow(sheet, payload) {
     
     let rowIndexToUpdate = -1;
     
-    // Create a normalized payload for easier property matching
     const normalizedPayload = {};
     for (let key in payload) {
       if (payload.hasOwnProperty(key)) {
@@ -130,7 +133,28 @@ function handleSaveRow(sheet, payload) {
       }
     }
     
-    // 1. Try to find by SlNo (Highest Priority)
+    // Check and dynamically add missing headers
+    const missingKeys = Object.keys(normalizedPayload).filter(key => 
+      key !== "timestamp" && !normalizedHeaders.includes(key)
+    );
+
+    if (missingKeys.length > 0) {
+      const lastCol = headers.length;
+      const headerMap = {};
+      for (let originalKey in payload) {
+        headerMap[normalizeHeader(originalKey)] = originalKey;
+      }
+      
+      const newHeaderNames = missingKeys.map(k => headerMap[k] || k);
+      sheet.getRange(1, lastCol + 1, 1, newHeaderNames.length).setValues([newHeaderNames]);
+      sheet.getRange(1, lastCol + 1, 1, newHeaderNames.length).setFontWeight("bold");
+      
+      newHeaderNames.forEach(h => {
+        headers.push(h);
+        normalizedHeaders.push(normalizeHeader(h));
+      });
+    }
+    
     if (slNoIndex > -1 && normalizedPayload["slno"]) {
       const targetSlNo = normalizeString(normalizedPayload["slno"]);
       for (let i = 1; i < dataRange.length; i++) {
@@ -141,7 +165,6 @@ function handleSaveRow(sheet, payload) {
       }
     }
 
-    // 2. If not found, try EmployeeID
     if (rowIndexToUpdate === -1 && employeeIdIndex > -1 && normalizedPayload["employeeid"]) {
       const targetId = normalizeString(normalizedPayload["employeeid"]);
       for (let i = 1; i < dataRange.length; i++) {
@@ -155,8 +178,7 @@ function handleSaveRow(sheet, payload) {
     normalizedPayload["timestamp"] = new Date().toISOString();
     
     if (rowIndexToUpdate > -1) {
-      // Smart merge for updating existing row
-      const existingRow = dataRange[rowIndexToUpdate - 1]; // dataRange is 0-indexed
+      const existingRow = dataRange[rowIndexToUpdate - 1];
       const newRow = existingRow.map((existingVal, index) => {
         const headerNorm = normalizedHeaders[index];
         if (normalizedPayload.hasOwnProperty(headerNorm)) {
@@ -165,10 +187,14 @@ function handleSaveRow(sheet, payload) {
         return existingVal;
       });
       
+      // If header count increased, pad the row with empty strings
+      while (newRow.length < headers.length) {
+        newRow.push("");
+      }
+      
       sheet.getRange(rowIndexToUpdate, 1, 1, newRow.length).setValues([newRow]);
       return buildResponse({ success: true, message: "Row updated partially" }, 200);
     } else {
-      // Add new row
       const rowData = headers.map((_, index) => {
         const headerNorm = normalizedHeaders[index];
         return normalizedPayload.hasOwnProperty(headerNorm) ? normalizedPayload[headerNorm] : "";

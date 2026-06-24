@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useCallback, memo } from 'react';
 import { Search, LogOut, Plus, RefreshCw } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
@@ -6,14 +6,44 @@ import { useAuth } from '../contexts/AuthContext';
 import MedicalRecordModal from '../components/MedicalRecordModal';
 import type { Employee } from '../types';
 
+const EmployeeRow = memo(({ employee, index, onClick }: { employee: Employee; index: number; onClick: () => void }) => {
+  return (
+    <motion.tr
+      onClick={onClick}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: Math.min(index * 0.015, 0.3) }}
+      className="hover:bg-teal-50/50 transition-colors group cursor-pointer"
+    >
+      <td className="p-4 pl-6 font-semibold text-teal-600">{employee.SlNo || '-'}</td>
+      <td className="p-4 font-medium text-slate-900">{employee.EmployeeID}</td>
+      <td className="p-4 text-slate-700">{employee.FullName}</td>
+    </motion.tr>
+  );
+}, (prevProps, nextProps) => {
+  return (
+    prevProps.employee.SlNo === nextProps.employee.SlNo &&
+    prevProps.employee.EmployeeID === nextProps.employee.EmployeeID &&
+    prevProps.employee.FullName === nextProps.employee.FullName
+  );
+});
+
+EmployeeRow.displayName = 'EmployeeRow';
+
 export default function Dashboard() {
-  const { user, employees, logout, refreshData, updateEmployee } = useAuth();
+  const { user, employees, logout, refreshData, updateEmployee, isOnline } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [isNewRecord, setIsNewRecord] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(50);
   const navigate = useNavigate();
+
+  // Reset pagination when search term changes to keep query instant
+  useEffect(() => {
+    setVisibleCount(50);
+  }, [searchTerm]);
 
   const filteredEmployees = useMemo(() => {
     return employees.filter(emp => {
@@ -25,11 +55,15 @@ export default function Dashboard() {
     });
   }, [employees, searchTerm]);
 
-  const handleEdit = (employee: Employee) => {
+  const visibleEmployees = useMemo(() => {
+    return filteredEmployees.slice(0, visibleCount);
+  }, [filteredEmployees, visibleCount]);
+
+  const handleEdit = useCallback((employee: Employee) => {
     setSelectedEmployee(employee);
     setIsNewRecord(false);
     setIsModalOpen(true);
-  };
+  }, []);
 
   const handleSave = async (updatedData: Employee) => {
     if (isNewRecord) {
@@ -53,8 +87,14 @@ export default function Dashboard() {
       <nav className="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-24">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-4">
               <img src="/logo.jpeg" alt="Genetik Health Logo" className="h-20 w-auto object-contain" />
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-50 border border-slate-100 shadow-sm text-xs font-semibold select-none">
+                <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-teal-500 animate-pulse' : 'bg-amber-500'}`} />
+                <span className={isOnline ? 'text-slate-600' : 'text-amber-700'}>
+                  {isOnline ? 'Live Sync Active' : 'Offline Mode'}
+                </span>
+              </div>
             </div>
             <div className="flex items-center gap-4">
               {user?.Role === 'Admin' && (
@@ -116,13 +156,14 @@ export default function Dashboard() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredEmployees.length > 0 ? (
-                  filteredEmployees.map((emp, idx) => (
-                    <motion.tr onClick={() => handleEdit(emp)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: idx * 0.05 }} key={emp.EmployeeID || idx} className="hover:bg-teal-50/50 transition-colors group cursor-pointer">
-                      <td className="p-4 pl-6 font-semibold text-teal-600">{emp.SlNo || '-'}</td>
-                      <td className="p-4 font-medium text-slate-900">{emp.EmployeeID}</td>
-                      <td className="p-4 text-slate-700">{emp.FullName}</td>
-                    </motion.tr>
+                {visibleEmployees.length > 0 ? (
+                  visibleEmployees.map((emp, idx) => (
+                    <EmployeeRow
+                      key={emp.EmployeeID || idx}
+                      employee={emp}
+                      index={idx}
+                      onClick={() => handleEdit(emp)}
+                    />
                   ))
                 ) : (
                   <tr>
@@ -133,6 +174,17 @@ export default function Dashboard() {
             </table>
           </div>
         </motion.div>
+
+        {filteredEmployees.length > visibleCount && (
+          <div className="flex justify-center mt-6">
+            <button
+              onClick={() => setVisibleCount(prev => prev + 50)}
+              className="px-6 py-2.5 bg-white border border-slate-200 hover:border-teal-500 text-slate-600 hover:text-teal-600 font-semibold rounded-lg shadow-sm hover:shadow transition-all text-sm animate-pulse"
+            >
+              Load More Attendees ({filteredEmployees.length - visibleCount} remaining)
+            </button>
+          </div>
+        )}
       </main>
 
       {isModalOpen && (

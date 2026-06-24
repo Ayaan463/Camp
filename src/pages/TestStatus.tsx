@@ -5,7 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNavigate, Navigate } from 'react-router-dom';
 
 export default function TestStatus() {
-  const { employees, user } = useAuth();
+  const { employees, user, isOnline } = useAuth();
   const navigate = useNavigate();
 
   const testStats = useMemo(() => {
@@ -65,6 +65,12 @@ export default function TestStatus() {
                 <ArrowLeft className="w-6 h-6" />
               </button>
               <img src="/logo.jpeg" alt="Genetik Health Logo" className="h-20 w-auto object-contain" />
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-50 border border-slate-100 shadow-sm text-xs font-semibold select-none">
+                <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-teal-500 animate-pulse' : 'bg-amber-500'}`} />
+                <span className={isOnline ? 'text-slate-600' : 'text-amber-700'}>
+                  {isOnline ? 'Live Sync Active' : 'Offline Mode'}
+                </span>
+              </div>
             </div>
             <div className="flex items-center gap-4">
               <div className="text-right hidden sm:block">
