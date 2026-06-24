@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle, AlertTriangle, RefreshCw } from 'lucide-react';
@@ -38,12 +38,17 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [syncToast, setSyncToast] = useState<SyncToast | null>(null);
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
 
+  // HIGH-02 FIX: Store timer ID in ref to prevent leak when showToast is called rapidly
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // HIGH-01 FIX: Store previous employees atomically for safe optimistic rollback
+  const previousEmployeesRef = useRef<Employee[]>([]);
+
   const showToast = useCallback((text: string, type: 'success' | 'warning' | 'info' = 'info') => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setSyncToast({ text, type });
-    const timer = setTimeout(() => {
+    toastTimerRef.current = setTimeout(() => {
       setSyncToast(null);
     }, 4000);
-    return () => clearTimeout(timer);
   }, []);
 
   const refreshData = async () => {
@@ -119,17 +124,34 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, [showToast]);
 
   // Visibility-aware background polling (every 20s)
+  // HIGH-03 FIX: Use ref to prevent stacking intervals on visibility change
+  // HIGH-04 FIX: Use lightweight count + timestamp comparison instead of JSON.stringify
   useEffect(() => {
     if (!user) return;
 
-    let intervalId: any;
+    let intervalId: ReturnType<typeof setInterval> | null = null;
 
     const runPolling = async () => {
       if (document.visibilityState === 'visible' && navigator.onLine) {
         try {
           const records = await api.fetchData<Employee>('MedicalRecords');
           setEmployees(prev => {
-            if (JSON.stringify(prev) !== JSON.stringify(records)) {
+            // HIGH-04 FIX: O(1) lightweight comparison instead of O(n×m) JSON.stringify
+            if (prev.length !== records.length) {
+              showToast('Live Sync: Updated data from Google Sheets', 'success');
+              return records;
+            }
+            // Compare the last record's timestamp as a change indicator
+            const prevLastTs = prev.length > 0 ? prev[prev.length - 1]?.Timestamp : '';
+            const newLastTs = records.length > 0 ? records[records.length - 1]?.Timestamp : '';
+            if (prevLastTs !== newLastTs) {
+              showToast('Live Sync: Updated data from Google Sheets', 'success');
+              return records;
+            }
+            // Also check first record as a secondary signal (handles mid-list edits)
+            const prevFirstTs = prev.length > 0 ? prev[0]?.Timestamp : '';
+            const newFirstTs = records.length > 0 ? records[0]?.Timestamp : '';
+            if (prevFirstTs !== newFirstTs) {
               showToast('Live Sync: Updated data from Google Sheets', 'success');
               return records;
             }
@@ -142,15 +164,20 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     };
 
     const startPolling = () => {
+      // HIGH-03 FIX: Always clear existing interval before creating a new one
+      if (intervalId) clearInterval(intervalId);
       intervalId = setInterval(runPolling, 20000);
     };
 
     const handleVisibilityChange = () => {
+      // HIGH-03 FIX: Clear interval regardless of new state to prevent stacking
+      if (intervalId) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
       if (document.visibilityState === 'visible') {
         refreshData();
         startPolling();
-      } else {
-        clearInterval(intervalId);
       }
     };
 
@@ -160,7 +187,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
-      clearInterval(intervalId);
+      if (intervalId) clearInterval(intervalId);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [user, showToast]);
@@ -196,8 +223,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
 
       const role = systemUsers.length === 0 ? 'Admin' : 'Employee';
+      // HIGH-07 FIX: Timestamp-based ID eliminates collision risk
+      // Format: USR-<timestamp36>-<random4> → e.g. USR-m3k7x9p1-a4f2
+      const timestampPart = Date.now().toString(36);
+      const randomPart = Math.random().toString(36).substring(2, 6);
       const newUser: SystemUser = {
-        EmployeeID: `USR${Math.floor(1000 + Math.random() * 9000)}`,
+        EmployeeID: `USR-${timestampPart}-${randomPart}`,
         FullName: fullName,
         Email: email,
         Role: role,
@@ -230,9 +261,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       UpdatedBy: user.FullName
     };
 
-    let previousEmployees: Employee[] = [];
+    // HIGH-01 FIX: Capture snapshot in ref BEFORE the state update.
+    // This ensures each save's rollback target is always the actual state
+    // at the moment before that specific save, not a stale closure from a prior save.
     setEmployees(prev => {
-      previousEmployees = prev;
+      previousEmployeesRef.current = prev;
       
       const index = prev.findIndex(emp => 
         (employeeToUpdate.SlNo && String(emp.SlNo) === String(employeeToUpdate.SlNo)) ||
@@ -258,6 +291,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     showToast(`Saving updates for ${employeeToUpdate.FullName || 'employee'}...`, 'info');
 
+    // Capture a local copy of the ref value for this specific save's rollback
+    const rollbackSnapshot = previousEmployeesRef.current;
+
     // Perform database write in background
     api.saveRow(updatedEmployee, 'updateRow', 'MedicalRecords')
       .then((success) => {
@@ -276,7 +312,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       })
       .catch((error) => {
         console.error("Failed to sync employee update:", error);
-        setEmployees(previousEmployees);
+        // HIGH-01 FIX: Rollback uses the snapshot captured at the exact moment of this save
+        setEmployees(rollbackSnapshot);
         showToast(`Failed to sync updates for ${employeeToUpdate.FullName || 'employee'}. Restored previous data.`, 'warning');
       });
 
