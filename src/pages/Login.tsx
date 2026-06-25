@@ -40,8 +40,9 @@ export default function Login() {
           setError('Registration failed. Please try again.');
         }
       }
-    } catch (err: any) {
-      setError(err.message || 'An error occurred');
+    } catch (err: unknown) {
+      const errorObj = err as Error;
+      setError(errorObj.message || 'An error occurred');
     } finally {
       setLoading(false);
     }

@@ -63,47 +63,22 @@ export const EmployeeProvider: React.FC<{ children: ReactNode }> = ({ children }
     }, 4000);
   }, []);
 
-  // Stale-While-Revalidate load
-  useEffect(() => {
-    if (!user) {
-      setEmployees([]);
-      setLoading(false);
-      return;
-    }
-
-    const cached = sessionStorage.getItem('camp_employees_cache');
-    const cachedLastModified = sessionStorage.getItem('camp_employees_last_modified');
-    if (cached) {
-      try {
-        setEmployees(JSON.parse(cached));
-        setLoading(false);
-        if (cachedLastModified) {
-          lastModifiedRef.current = cachedLastModified;
-        }
-      } catch (e) {
-        console.error('Failed to parse cached employees', e);
-      }
-    }
-
-    // Trigger background validation and initial load
-    refreshData().finally(() => setLoading(false));
-  }, [user]);
-
-  const refreshData = async () => {
+  const refreshData = useCallback(async () => {
     if (!user) return;
     try {
-      // Step 1: Check metadata/timestamp first to see if anything changed
       const meta = await api.fetchMetadata('MedicalRecords');
-      if (meta && meta.lastModified && meta.lastModified === lastModifiedRef.current && employees.length > 0) {
-        console.log('Data is up to date (lastModified match)');
-        return;
+      if (meta && meta.lastModified && meta.lastModified === lastModifiedRef.current) {
+        // Double check we have actual records in state
+        const cached = sessionStorage.getItem('camp_employees_cache');
+        if (cached) {
+          console.log('Data is up to date (lastModified match)');
+          return;
+        }
       }
 
-      // Step 2: Fetch data
       const records = await api.fetchData<Employee>('MedicalRecords');
       setEmployees(records);
       
-      // Update cache
       sessionStorage.setItem('camp_employees_cache', JSON.stringify(records));
       if (meta && meta.lastModified) {
         lastModifiedRef.current = meta.lastModified;
@@ -113,10 +88,10 @@ export const EmployeeProvider: React.FC<{ children: ReactNode }> = ({ children }
       console.error('Failed to fetch employee data', error);
       showToast('Error syncing with database', 'warning');
     }
-  };
+  }, [user, showToast]);
 
   // Helper to fetch and merge a single record
-  const syncSingleRecord = async (employeeId: string, _updatedBy: string, employeeName: string) => {
+  const syncSingleRecord = useCallback(async (employeeId: string, _updatedBy: string, employeeName: string) => {
     try {
       const record = await api.fetchRecord<Employee>('MedicalRecords', employeeId);
       if (record) {
@@ -143,7 +118,32 @@ export const EmployeeProvider: React.FC<{ children: ReactNode }> = ({ children }
       console.error('Failed to sync single record, falling back to full refresh', e);
       await refreshData();
     }
-  };
+  }, [showToast, refreshData]);
+
+  // Stale-While-Revalidate load
+  useEffect(() => {
+    if (!user) {
+      setEmployees([]);
+      setLoading(false);
+      return;
+    }
+
+    const cached = sessionStorage.getItem('camp_employees_cache');
+    const cachedLastModified = sessionStorage.getItem('camp_employees_last_modified');
+    if (cached) {
+      try {
+        setEmployees(JSON.parse(cached));
+        setLoading(false);
+        if (cachedLastModified) {
+          lastModifiedRef.current = cachedLastModified;
+        }
+      } catch (e) {
+        console.error('Failed to parse cached employees', e);
+      }
+    }
+
+    refreshData().finally(() => setLoading(false));
+  }, [user, refreshData]);
 
   // Monitor network connection status
   useEffect(() => {
@@ -161,7 +161,7 @@ export const EmployeeProvider: React.FC<{ children: ReactNode }> = ({ children }
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [showToast]);
+  }, [showToast, refreshData]);
 
   // Listen to BroadcastChannel for real-time tab sync
   useEffect(() => {
@@ -190,7 +190,7 @@ export const EmployeeProvider: React.FC<{ children: ReactNode }> = ({ children }
     return () => {
       syncChannel.removeEventListener('message', handleSyncMessage);
     };
-  }, [user, showToast, isMessageProcessed]);
+  }, [user, showToast, isMessageProcessed, syncSingleRecord, refreshData]);
 
   // Real-time cross-device sync via ntfy.sh SSE
   useEffect(() => {
@@ -249,7 +249,7 @@ export const EmployeeProvider: React.FC<{ children: ReactNode }> = ({ children }
       if (eventSource) eventSource.close();
       if (reconnectTimeout) clearTimeout(reconnectTimeout);
     };
-  }, [user, showToast, isMessageProcessed]);
+  }, [user, showToast, isMessageProcessed, syncSingleRecord, refreshData]);
 
   // Visibility-aware background polling (every 60s as a fallback to SSE)
   useEffect(() => {
@@ -296,7 +296,7 @@ export const EmployeeProvider: React.FC<{ children: ReactNode }> = ({ children }
       if (intervalId) clearInterval(intervalId);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [user, showToast]);
+  }, [user, showToast, refreshData]);
 
   const updateEmployee = async (employeeToUpdate: Employee) => {
     if (!user) return false;
