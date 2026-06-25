@@ -40,6 +40,15 @@ export default function Dashboard() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const navigate = useNavigate();
 
+  // Dynamically resolve active employee from the context to support live sync updates in open modals
+  const activeEmployee = useMemo(() => {
+    if (!selectedEmployee) return null;
+    return employees.find(emp => 
+      (selectedEmployee.EmployeeID && String(emp.EmployeeID).trim().toLowerCase() === String(selectedEmployee.EmployeeID).trim().toLowerCase()) ||
+      (selectedEmployee.SlNo && String(emp.SlNo) === String(selectedEmployee.SlNo))
+    ) || selectedEmployee;
+  }, [employees, selectedEmployee]);
+
   // Custom search index for instant filtering
   const { search } = useSearchIndex(employees);
 
@@ -199,7 +208,7 @@ export default function Dashboard() {
       </main>
 
       {isModalOpen && (
-        <MedicalRecordModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} employee={selectedEmployee} onSave={handleSave} isNew={isNewRecord} isAdmin={user?.Role === 'Admin'} />
+        <MedicalRecordModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} employee={activeEmployee} onSave={handleSave} isNew={isNewRecord} isAdmin={user?.Role === 'Admin'} />
       )}
     </div>
   );

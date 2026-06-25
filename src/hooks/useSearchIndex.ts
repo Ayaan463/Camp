@@ -7,15 +7,16 @@ export function useSearchIndex(employees: Employee[]) {
     const employeeMap = new Map<string, Employee>(); // Maps EmployeeID to Employee for fast retrieval
 
     employees.forEach(emp => {
-      const empId = emp.EmployeeID;
+      const empId = String(emp.EmployeeID || '').trim();
       if (!empId) return;
 
-      employeeMap.set(empId.toLowerCase(), emp);
+      const empIdLower = empId.toLowerCase();
+      employeeMap.set(empIdLower, emp);
 
       // Collect search targets
       const targets = [
         String(emp.FullName || '').toLowerCase(),
-        String(emp.EmployeeID || '').toLowerCase(),
+        empIdLower,
         String(emp.SlNo || '').toLowerCase()
       ];
 
@@ -35,7 +36,7 @@ export function useSearchIndex(employees: Employee[]) {
               if (!termMap.has(prefix)) {
                 termMap.set(prefix, new Set());
               }
-              termMap.get(prefix)!.add(empId);
+              termMap.get(prefix)!.add(empIdLower);
             }
           }
         });
@@ -49,14 +50,14 @@ export function useSearchIndex(employees: Employee[]) {
               if (!termMap.has(sub)) {
                 termMap.set(sub, new Set());
               }
-              termMap.get(sub)!.add(empId);
+              termMap.get(sub)!.add(empIdLower);
             }
           }
         }
       });
     });
 
-    return { termMap, employeeMap, allIds: employees.map(e => e.EmployeeID).filter(Boolean) };
+    return { termMap, employeeMap, allIds: employees.map(e => String(e.EmployeeID || '')).filter(Boolean) };
   }, [employees]);
 
   const search = (query: string): Employee[] => {
@@ -95,7 +96,8 @@ export function useSearchIndex(employees: Employee[]) {
     // Convert matching IDs back to employee objects
     const results: Employee[] = [];
     employees.forEach(emp => {
-      if (emp.EmployeeID && resultIds!.has(emp.EmployeeID)) {
+      const empIdStr = String(emp.EmployeeID || '').trim().toLowerCase();
+      if (empIdStr && resultIds!.has(empIdStr)) {
         results.push(emp);
       }
     });

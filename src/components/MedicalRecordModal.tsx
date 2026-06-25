@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Save } from 'lucide-react';
+import { X, Save, AlertTriangle } from 'lucide-react';
 import type { Employee } from '../types';
 import { useFormValidation } from '../hooks/useFormValidation';
 
@@ -29,17 +29,76 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
   const [formData, setFormData] = useState<Partial<Employee>>(employee || {});
   const [loading, setLoading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [hasConflict, setHasConflict] = useState(false);
+  const [serverEmployee, setServerEmployee] = useState<Employee | null>(null);
   const modalRef = useRef<HTMLDivElement>(null);
 
   const { errors, validate, clearErrors } = useFormValidation();
 
+  const lastPropEmployeeRef = useRef<Employee | null>(employee);
+
+  // Sync state with incoming prop updates from other devices, checking for merge conflicts
   useEffect(() => {
-    if (employee) {
-      setFormData(employee);
-    } else {
+    if (!isOpen) return;
+
+    const prevProp = lastPropEmployeeRef.current;
+    lastPropEmployeeRef.current = employee;
+
+    if (!employee) {
       setFormData({});
+      setHasConflict(false);
+      setServerEmployee(null);
+      return;
     }
-  }, [employee]);
+
+    if (prevProp && String(prevProp.EmployeeID).trim().toLowerCase() === String(employee.EmployeeID).trim().toLowerCase()) {
+      if (prevProp.Timestamp !== employee.Timestamp) {
+        const isDirty = Object.keys(formData).some(key => {
+          if (['SlNo', 'EmployeeID', 'FullName', 'Timestamp', 'UpdatedBy'].includes(key)) return false;
+          const localVal = String(formData[key as keyof Employee] || '').trim();
+          const prevVal = String(prevProp[key as keyof Employee] || '').trim();
+          return localVal !== prevVal;
+        });
+
+        if (isDirty) {
+          setHasConflict(true);
+          setServerEmployee(employee);
+        } else {
+          setFormData(employee);
+        }
+      }
+    } else {
+      setFormData(employee);
+      setHasConflict(false);
+      setServerEmployee(null);
+    }
+  }, [employee, isOpen, formData]);
+
+  const handleResolveConflictOverwrite = useCallback(() => {
+    if (serverEmployee) {
+      setFormData(serverEmployee);
+      lastPropEmployeeRef.current = serverEmployee;
+    }
+    setHasConflict(false);
+    setServerEmployee(null);
+  }, [serverEmployee]);
+
+  const handleResolveConflictMerge = useCallback(() => {
+    if (serverEmployee) {
+      setFormData(prev => {
+        const merged = { ...serverEmployee };
+        Object.keys(prev).forEach(key => {
+          if (prev[key as keyof Employee] !== undefined && prev[key as keyof Employee] !== '') {
+            merged[key as keyof Employee] = prev[key as keyof Employee] as any;
+          }
+        });
+        return merged;
+      });
+      lastPropEmployeeRef.current = serverEmployee;
+    }
+    setHasConflict(false);
+    setServerEmployee(null);
+  }, [serverEmployee]);
 
   useEffect(() => {
     if (isOpen) {
@@ -191,6 +250,31 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
               {submitError && (
                 <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm font-medium">
                   {submitError}
+                </div>
+              )}
+
+              {hasConflict && (
+                <div className="p-4 bg-amber-50 border border-amber-200 text-amber-900 rounded-lg text-sm font-medium flex flex-col gap-2">
+                  <p className="flex items-center gap-2">
+                    <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
+                    This employee record has been updated from another device. Please review the latest information.
+                  </p>
+                  <div className="flex gap-2 mt-1">
+                    <button
+                      type="button"
+                      onClick={handleResolveConflictMerge}
+                      className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold transition-colors"
+                    >
+                      Keep My Changes & Merge
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleResolveConflictOverwrite}
+                      className="px-3 py-1.5 bg-white border border-amber-300 hover:bg-amber-50 text-slate-700 rounded-lg text-xs font-semibold transition-colors"
+                    >
+                      Discard My Changes & Load Latest
+                    </button>
+                  </div>
                 </div>
               )}
               
