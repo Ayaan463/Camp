@@ -45,7 +45,7 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
     lastPropEmployeeRef.current = employee;
 
     if (!employee) {
-      setFormData({});
+      setFormData(prev => Object.keys(prev).length === 0 ? prev : {});
       setHasConflict(false);
       setServerEmployee(null);
       return;
@@ -53,26 +53,29 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
 
     if (prevProp && String(prevProp.EmployeeID).trim().toLowerCase() === String(employee.EmployeeID).trim().toLowerCase()) {
       if (prevProp.Timestamp !== employee.Timestamp) {
-        const isDirty = Object.keys(formData).some(key => {
-          if (['SlNo', 'EmployeeID', 'FullName', 'Timestamp', 'UpdatedBy'].includes(key)) return false;
-          const localVal = String(formData[key as keyof Employee] || '').trim();
-          const prevVal = String(prevProp[key as keyof Employee] || '').trim();
-          return localVal !== prevVal;
-        });
+        setFormData(prev => {
+          const isDirty = Object.keys(prev).some(key => {
+            if (['SlNo', 'EmployeeID', 'FullName', 'Timestamp', 'UpdatedBy'].includes(key)) return false;
+            const localVal = String(prev[key as keyof Employee] || '').trim();
+            const prevVal = String(prevProp[key as keyof Employee] || '').trim();
+            return localVal !== prevVal;
+          });
 
-        if (isDirty) {
-          setHasConflict(true);
-          setServerEmployee(employee);
-        } else {
-          setFormData(employee);
-        }
+          if (isDirty) {
+            setHasConflict(true);
+            setServerEmployee(employee);
+            return prev;
+          } else {
+            return employee;
+          }
+        });
       }
     } else {
       setFormData(employee);
       setHasConflict(false);
       setServerEmployee(null);
     }
-  }, [employee, isOpen, formData]);
+  }, [employee, isOpen]);
 
   const handleResolveConflictOverwrite = useCallback(() => {
     if (serverEmployee) {
