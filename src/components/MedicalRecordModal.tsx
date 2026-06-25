@@ -235,21 +235,21 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
-          className="bg-white rounded-xl shadow-2xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh] focus:outline-none"
+          className="bg-white rounded-xl shadow-2xl w-full max-w-3xl overflow-hidden focus:outline-none flex flex-col max-h-[90vh]"
         >
-          {/* Header */}
-          <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-teal-50">
-            <h2 className="text-xl font-semibold text-teal-900">
-              {isNew ? 'New Employee Details' : 'Edit Employee Details'}
-            </h2>
-            <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition-colors">
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+          <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden w-full m-0">
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-teal-50">
+              <h2 className="text-xl font-semibold text-teal-900">
+                {isNew ? 'New Employee Details' : 'Edit Employee Details'}
+              </h2>
+              <button type="button" onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition-colors">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
 
-          {/* Form Content */}
-          <div className="p-6 overflow-y-auto flex-1 custom-scrollbar">
-            <form id="medical-form" onSubmit={handleSubmit} className="space-y-8">
+            {/* Form Content */}
+            <div className="p-6 overflow-y-auto flex-1 custom-scrollbar space-y-8">
               {submitError && (
                 <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm font-medium">
                   {submitError}
@@ -337,17 +337,17 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
                 formData={formData} 
                 onChange={handleChange} 
               />
-            </form>
-          </div>
+            </div>
 
-          {/* Footer Actions */}
-          <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-3">
-            <button type="button" onClick={onClose} className="px-4 py-2 text-slate-600 hover:text-slate-800 font-medium transition-colors">Cancel</button>
-            <button type="submit" form="medical-form" disabled={loading} className="bg-teal-600 hover:bg-teal-700 text-white px-6 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 disabled:opacity-70">
-              {loading ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Save className="w-4 h-4" />}
-              Save Record
-            </button>
-          </div>
+            {/* Footer Actions */}
+            <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-3">
+              <button type="button" onClick={onClose} className="px-4 py-2 text-slate-600 hover:text-slate-800 font-medium transition-colors">Cancel</button>
+              <button type="submit" disabled={loading} className="bg-teal-600 hover:bg-teal-700 text-white px-6 py-2 rounded-lg font-medium transition-colors flex items-center gap-2 disabled:opacity-70">
+                {loading ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Save className="w-4 h-4" />}
+                Save Record
+              </button>
+            </div>
+          </form>
         </motion.div>
       </div>
     </AnimatePresence>
