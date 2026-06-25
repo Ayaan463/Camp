@@ -1,6 +1,12 @@
-const SCRIPT_VERSION = "3.0";
+const SCRIPT_VERSION = "3.1";
 const RECORDS_SHEET = "MedicalRecords";
 const USERS_SHEET = "SystemUsers";
+
+var debugLogs = [];
+function debugLog(msg) {
+  debugLogs.push(msg);
+  console.log(msg);
+}
 
 function initSheets() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -105,31 +111,62 @@ function findRowIndex(sheet, employeeId, slNo, headers, normalizedHeaders) {
   const slNoColIdx = normalizedHeaders.indexOf("slno");
   
   const lastRow = sheet.getLastRow();
-  if (lastRow <= 1) return -1;
+  if (lastRow <= 1) {
+    debugLog("Sheet has no data rows.");
+    return -1;
+  }
+
+  debugLog("findRowIndex targetEmployeeId: '" + employeeId + "', targetSlNo: '" + slNo + "'");
 
   const indexMap = getEmployeeIndex(sheet);
-  if (employeeId && indexMap[normalizeString(employeeId)]) {
-    return indexMap[normalizeString(employeeId)];
+  const normalizedEmpId = employeeId ? normalizeString(employeeId) : "";
+
+  if (normalizedEmpId && indexMap[normalizedEmpId] !== undefined) {
+    const cachedIdx = indexMap[normalizedEmpId];
+    debugLog("Found EmployeeID '" + employeeId + "' in indexMap pointing to row " + cachedIdx);
+    
+    // Verify cached row index is correct
+    if (cachedIdx >= 2 && cachedIdx <= lastRow && empIdColIdx > -1) {
+      const checkVal = sheet.getRange(cachedIdx, empIdColIdx + 1).getValue();
+      if (normalizeString(checkVal) === normalizedEmpId) {
+        debugLog("Verified cached row " + cachedIdx + " contains EmployeeID '" + checkVal + "'");
+        return cachedIdx;
+      } else {
+        debugLog("Cache STALE! Row " + cachedIdx + " actually contains EmployeeID '" + checkVal + "'. Invalidating cache.");
+        const cache = CacheService.getScriptCache();
+        cache.remove("index_" + sheet.getName());
+      }
+    }
   }
 
+  // Fallback 1: Column-scan for EmployeeID
   if (empIdColIdx > -1 && employeeId) {
+    debugLog("Performing column scan for EmployeeID '" + employeeId + "'...");
     const empIds = sheet.getRange(2, empIdColIdx + 1, lastRow - 1, 1).getValues();
     for (let i = 0; i < empIds.length; i++) {
-      if (normalizeString(empIds[i][0]) === normalizeString(employeeId)) {
-        return i + 2;
+      if (normalizeString(empIds[i][0]) === normalizedEmpId) {
+        const foundRow = i + 2;
+        debugLog("Found EmployeeID match in column scan at row " + foundRow);
+        return foundRow;
       }
     }
   }
 
+  // Fallback 2: Column-scan for SlNo
   if (slNoColIdx > -1 && slNo) {
+    debugLog("Performing column scan for SlNo '" + slNo + "'...");
+    const slNoNorm = normalizeString(slNo);
     const slNos = sheet.getRange(2, slNoColIdx + 1, lastRow - 1, 1).getValues();
     for (let i = 0; i < slNos.length; i++) {
-      if (normalizeString(slNos[i][0]) === normalizeString(slNo)) {
-        return i + 2;
+      if (normalizeString(slNos[i][0]) === slNoNorm) {
+        const foundRow = i + 2;
+        debugLog("Found SlNo match in column scan at row " + foundRow);
+        return foundRow;
       }
     }
   }
 
+  debugLog("No row found matching EmployeeID '" + employeeId + "' or SlNo '" + slNo + "'");
   return -1;
 }
 
@@ -155,7 +192,7 @@ function doPost(e) {
       return buildResponse({ error: "Invalid action" }, 400);
     }
   } catch (error) {
-    return buildResponse({ error: error.message }, 500);
+    return buildResponse({ error: error.message, logs: debugLogs }, 500);
   }
 }
 
@@ -221,7 +258,9 @@ function doGet(e) {
 }
 
 function handleSaveRow(sheet, payload) {
-  // Use document lock to allow multiple documents to run in parallel, reducing contention
+  debugLog("=== handleSaveRow Start ===");
+  debugLog("Payload received: " + JSON.stringify(payload));
+
   const lock = LockService.getDocumentLock();
   try {
     lock.waitLock(10000);
@@ -253,6 +292,7 @@ function handleSaveRow(sheet, payload) {
       }
       
       const newHeaderNames = missingKeys.map(k => headerMap[k] || k);
+      debugLog("Appending missing headers: " + JSON.stringify(newHeaderNames));
       sheet.getRange(1, lastCol + 1, 1, newHeaderNames.length).setValues([newHeaderNames]);
       sheet.getRange(1, lastCol + 1, 1, newHeaderNames.length).setFontWeight("bold");
       
@@ -265,20 +305,22 @@ function handleSaveRow(sheet, payload) {
     const targetEmployeeId = normalizedPayload["employeeid"] ? normalizeString(normalizedPayload["employeeid"]) : "";
     const targetSlNo = normalizedPayload["slno"] ? normalizeString(normalizedPayload["slno"]) : "";
 
-    // O(1) indexed row search
+    debugLog("targetEmployeeId: '" + targetEmployeeId + "', targetSlNo: '" + targetSlNo + "'");
+
     const rowIndexToUpdate = findRowIndex(sheet, targetEmployeeId, targetSlNo, headers, normalizedHeaders);
+    debugLog("Result rowIndexToUpdate: " + rowIndexToUpdate);
     
     normalizedPayload["timestamp"] = new Date().toISOString();
     
-    // Invalidate local index and version keys in CacheService
     const cache = CacheService.getScriptCache();
     cache.remove("index_" + sheet.getName());
     const newVersion = new Date().getTime().toString(36) + "-" + Math.random().toString(36).substring(2, 5);
     cache.put("last_modified_" + sheet.getName(), newVersion, 21600);
 
     if (rowIndexToUpdate > -1) {
-      // Read ONLY the existing row instead of the full sheet data range
       const existingRow = sheet.getRange(rowIndexToUpdate, 1, 1, headers.length).getValues()[0] || [];
+      debugLog("Existing row data: " + JSON.stringify(existingRow));
+
       const newRow = existingRow.map((existingVal, index) => {
         const headerNorm = normalizedHeaders[index];
         if (normalizedPayload.hasOwnProperty(headerNorm)) {
@@ -291,16 +333,25 @@ function handleSaveRow(sheet, payload) {
         newRow.push("");
       }
       
+      debugLog("Updated row data to write: " + JSON.stringify(newRow));
       sheet.getRange(rowIndexToUpdate, 1, 1, newRow.length).setValues([newRow]);
-      return buildResponse({ success: true, message: "Row updated partially" }, 200);
+      
+      debugLog("=== handleSaveRow Success (Update) ===");
+      return buildResponse({ success: true, message: "Row updated partially", logs: debugLogs }, 200);
     } else {
       const rowData = headers.map((_, index) => {
         const headerNorm = normalizedHeaders[index];
         return normalizedPayload.hasOwnProperty(headerNorm) ? normalizedPayload[headerNorm] : "";
       });
+      debugLog("Adding new row: " + JSON.stringify(rowData));
       sheet.appendRow(rowData);
-      return buildResponse({ success: true, message: "Row added" }, 200);
+      
+      debugLog("=== handleSaveRow Success (Add) ===");
+      return buildResponse({ success: true, message: "Row added", logs: debugLogs }, 200);
     }
+  } catch (error) {
+    debugLog("Error in handleSaveRow: " + error.message);
+    return buildResponse({ error: error.message, logs: debugLogs }, 500);
   } finally {
     lock.releaseLock();
   }

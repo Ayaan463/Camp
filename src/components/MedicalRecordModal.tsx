@@ -237,7 +237,7 @@ export default function MedicalRecordModal({ isOpen, onClose, employee, onSave, 
           exit={{ opacity: 0, scale: 0.95 }}
           className="bg-white rounded-xl shadow-2xl w-full max-w-3xl overflow-hidden focus:outline-none flex flex-col max-h-[90vh]"
         >
-          <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden w-full m-0">
+          <form onSubmit={handleSubmit} noValidate className="flex flex-col flex-1 overflow-hidden w-full m-0">
             {/* Header */}
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-teal-50">
               <h2 className="text-xl font-semibold text-teal-900">

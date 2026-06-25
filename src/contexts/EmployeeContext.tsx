@@ -384,7 +384,7 @@ export const EmployeeProvider: React.FC<{ children: ReactNode }> = ({ children }
       setEmployees(rollbackSnapshot);
       sessionStorage.setItem('camp_employees_cache', JSON.stringify(rollbackSnapshot));
       showToast(`Failed to save updates. Restored previous data.`, 'warning');
-      return false;
+      throw error;
     }
   };
 

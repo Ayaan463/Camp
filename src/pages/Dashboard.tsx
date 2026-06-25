@@ -83,8 +83,10 @@ export default function Dashboard() {
         throw new Error("This Employee ID is already registered. Please edit the existing record instead.");
       }
     }
-    await updateEmployee(updatedData);
-    setIsModalOpen(false);
+    const success = await updateEmployee(updatedData);
+    if (success) {
+      setIsModalOpen(false);
+    }
   };
 
   const handleRefresh = async () => {

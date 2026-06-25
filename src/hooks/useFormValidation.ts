@@ -17,11 +17,11 @@ export function useFormValidation() {
   const validate = useCallback((formData: Partial<Employee>): { isValid: boolean; errors: ValidationErrors } => {
     const newErrors: ValidationErrors = {};
 
-    if (!formData.EmployeeID || !formData.EmployeeID.trim()) {
+    if (!formData.EmployeeID || !String(formData.EmployeeID).trim()) {
       newErrors.EmployeeID = "Employee ID is required.";
     }
 
-    if (!formData.FullName || !formData.FullName.trim()) {
+    if (!formData.FullName || !String(formData.FullName).trim()) {
       newErrors.FullName = "Full Name is required.";
     }
 
