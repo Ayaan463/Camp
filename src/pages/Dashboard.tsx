@@ -1,24 +1,24 @@
-import { useState, useMemo, useEffect, useCallback, memo } from 'react';
+import { useState, useMemo, useCallback, memo } from 'react';
 import { Search, LogOut, Plus, RefreshCw } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useEmployees } from '../contexts/EmployeeContext';
+import { useSearchIndex } from '../hooks/useSearchIndex';
+import { useVirtualScroll } from '../hooks/useVirtualScroll';
 import MedicalRecordModal from '../components/MedicalRecordModal';
 import type { Employee } from '../types';
 
-const EmployeeRow = memo(({ employee, index, onClick }: { employee: Employee; index: number; onClick: () => void }) => {
+const EmployeeRow = memo(({ employee, onClick }: { employee: Employee; onClick: () => void }) => {
   return (
-    <motion.tr
+    <tr
       onClick={onClick}
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: Math.min(index * 0.015, 0.3) }}
-      className="hover:bg-teal-50/50 transition-colors group cursor-pointer"
+      className="hover:bg-teal-50/50 transition-colors group cursor-pointer border-b border-slate-100 last:border-b-0 h-[56px]"
     >
-      <td className="p-4 pl-6 font-semibold text-teal-600">{employee.SlNo || '-'}</td>
-      <td className="p-4 font-medium text-slate-900">{employee.EmployeeID}</td>
+      <td className="p-4 pl-6 font-semibold text-teal-600 w-24 select-none">{employee.SlNo || '-'}</td>
+      <td className="p-4 font-medium text-slate-900 w-48">{employee.EmployeeID}</td>
       <td className="p-4 text-slate-700">{employee.FullName}</td>
-    </motion.tr>
+    </tr>
   );
 }, (prevProps, nextProps) => {
   return (
@@ -31,33 +31,35 @@ const EmployeeRow = memo(({ employee, index, onClick }: { employee: Employee; in
 EmployeeRow.displayName = 'EmployeeRow';
 
 export default function Dashboard() {
-  const { user, employees, logout, refreshData, updateEmployee, isOnline } = useAuth();
+  const { user, logout, isOnline } = useAuth();
+  const { employees, refreshData, updateEmployee } = useEmployees();
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [isNewRecord, setIsNewRecord] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(50);
   const navigate = useNavigate();
 
-  // Reset pagination when search term changes to keep query instant
-  useEffect(() => {
-    setVisibleCount(50);
-  }, [searchTerm]);
+  // Custom search index for instant filtering
+  const { search } = useSearchIndex(employees);
 
   const filteredEmployees = useMemo(() => {
-    return employees.filter(emp => {
-      const term = searchTerm.toLowerCase();
-      const name = String(emp.FullName || '').toLowerCase();
-      const id = String(emp.EmployeeID || '').toLowerCase();
-      const slNo = String(emp.SlNo || '').toLowerCase();
-      return name.includes(term) || id.includes(term) || slNo.includes(term);
-    });
-  }, [employees, searchTerm]);
+    return search(searchTerm);
+  }, [search, searchTerm]);
 
-  const visibleEmployees = useMemo(() => {
-    return filteredEmployees.slice(0, visibleCount);
-  }, [filteredEmployees, visibleCount]);
+  // Virtual scrolling hook setup
+  // Row height is fixed at 56px matching h-[56px] in CSS
+  const {
+    containerRef,
+    visibleItems,
+    totalHeight,
+    offsetY,
+    handleScroll
+  } = useVirtualScroll<Employee>(filteredEmployees, {
+    rowHeight: 56,
+    viewportHeight: 500,
+    bufferCount: 8
+  });
 
   const handleEdit = useCallback((employee: Employee) => {
     setSelectedEmployee(employee);
@@ -145,46 +147,55 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }} 
+          animate={{ opacity: 1, y: 0 }} 
+          className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden"
+        >
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 text-sm font-semibold uppercase tracking-wider">
-                  <th className="p-4 pl-6 w-20">Sl No</th>
-                  <th className="p-4">ID</th>
-                  <th className="p-4">Employee Name</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {visibleEmployees.length > 0 ? (
-                  visibleEmployees.map((emp, idx) => (
-                    <EmployeeRow
-                      key={`${emp.EmployeeID || 'emp'}-${idx}`}
-                      employee={emp}
-                      index={idx}
-                      onClick={() => handleEdit(emp)}
-                    />
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={3} className="p-8 text-center text-slate-500">No employees found. Try refreshing or paste data into the MedicalRecords Google Sheet.</td>
+            <div className="w-full min-w-[640px]">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 text-sm font-semibold uppercase tracking-wider h-[48px]">
+                    <th className="p-4 pl-6 w-24">Sl No</th>
+                    <th className="p-4 w-48">ID</th>
+                    <th className="p-4">Employee Name</th>
                   </tr>
+                </thead>
+              </table>
+              
+              <div 
+                ref={containerRef}
+                onScroll={handleScroll}
+                className="overflow-y-auto max-h-[600px] relative scroll-smooth"
+                style={{ height: filteredEmployees.length > 0 ? Math.min(filteredEmployees.length * 56, 560) : 100 }}
+              >
+                {filteredEmployees.length > 0 ? (
+                  <div style={{ height: `${totalHeight}px`, position: 'relative', width: '100%' }}>
+                    <table 
+                      style={{ transform: `translateY(${offsetY}px)`, position: 'absolute', top: 0, left: 0, width: '100%' }}
+                      className="text-left border-collapse"
+                    >
+                      <tbody className="divide-y divide-slate-100">
+                        {visibleItems.map(({ item, index }) => (
+                          <EmployeeRow
+                            key={item.EmployeeID || `emp-${index}`}
+                            employee={item}
+                            onClick={() => handleEdit(item)}
+                          />
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="p-8 text-center text-slate-500">
+                    No employees found. Try refreshing or paste data into the MedicalRecords Google Sheet.
+                  </div>
                 )}
-              </tbody>
-            </table>
+              </div>
+            </div>
           </div>
         </motion.div>
-
-        {filteredEmployees.length > visibleCount && (
-          <div className="flex justify-center mt-6">
-            <button
-              onClick={() => setVisibleCount(prev => prev + 50)}
-              className="px-6 py-2.5 bg-white border border-slate-200 hover:border-teal-500 text-slate-600 hover:text-teal-600 font-semibold rounded-lg shadow-sm hover:shadow transition-all text-sm animate-pulse"
-            >
-              Load More Attendees ({filteredEmployees.length - visibleCount} remaining)
-            </button>
-          </div>
-        )}
       </main>
 
       {isModalOpen && (

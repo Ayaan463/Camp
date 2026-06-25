@@ -43,3 +43,11 @@ export interface ApiResponse<T> {
   message?: string;
   error?: string;
 }
+
+export interface PaginatedResponse<T> {
+  data: T[];
+  total: number;
+  offset: number;
+  limit: number;
+}
+

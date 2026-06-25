@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { EmployeeProvider } from './contexts/EmployeeContext';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import TestStatus from './pages/TestStatus';
@@ -56,11 +57,14 @@ function AppRoutes() {
 function App() {
   return (
     <AuthProvider>
-      <Router>
-        <AppRoutes />
-      </Router>
+      <EmployeeProvider>
+        <Router>
+          <AppRoutes />
+        </Router>
+      </EmployeeProvider>
     </AuthProvider>
   );
 }
+
 
 export default App;

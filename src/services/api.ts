@@ -1,10 +1,7 @@
 import type { ApiResponse } from '../types';
 
 const GAS_URL = import.meta.env.VITE_GAS_URL;
-
-// HIGH-06 FIX: Default request timeout (15 seconds)
 const DEFAULT_TIMEOUT_MS = 15000;
-// Number of automatic retries on timeout/network failure
 const MAX_RETRIES = 1;
 
 export class ApiError extends Error {
@@ -24,17 +21,12 @@ export const handleApiError = (error: any): never => {
   if (error instanceof ApiError) {
     throw error;
   }
-  // HIGH-06 FIX: Distinguish timeout/abort errors from other errors
   if (error.name === 'AbortError') {
     throw new ApiError('Request timed out. The server may be slow — please try again.', 408);
   }
   throw new ApiError(error.message || "Unknown error occurred", 500, error);
 };
 
-/**
- * HIGH-06 FIX: Wrapper that adds AbortController timeout to any fetch call.
- * Automatically retries on timeout/network errors up to MAX_RETRIES times.
- */
 const fetchWithTimeout = async (
   input: RequestInfo | URL,
   init?: RequestInit,
@@ -51,7 +43,6 @@ const fetchWithTimeout = async (
     });
     return response;
   } catch (error: any) {
-    // Retry on timeout or network errors (not on HTTP errors)
     if (retriesLeft > 0 && (error.name === 'AbortError' || error.name === 'TypeError')) {
       console.warn(`Request failed (${error.name}), retrying... (${retriesLeft} left)`);
       return fetchWithTimeout(input, init, timeoutMs, retriesLeft - 1);
@@ -62,22 +53,80 @@ const fetchWithTimeout = async (
   }
 };
 
+// In-flight requests map for deduplication
+const pendingRequests = new Map<string, Promise<any>>();
+
+const dedupeRequest = <T>(key: string, fetchFn: () => Promise<T>): Promise<T> => {
+  if (pendingRequests.has(key)) {
+    console.log(`Deduplicating active request: ${key}`);
+    return pendingRequests.get(key) as Promise<T>;
+  }
+  const promise = fetchFn().finally(() => {
+    pendingRequests.delete(key);
+  });
+  pendingRequests.set(key, promise);
+  return promise;
+};
+
 export const api = {
   fetchData: async <T>(sheetName: 'MedicalRecords' | 'SystemUsers'): Promise<T[]> => {
     if (!GAS_URL) {
       throw new ApiError("VITE_GAS_URL environment variable is not defined");
     }
-    try {
-      const response = await fetchWithTimeout(`${GAS_URL}?action=fetchData&sheetName=${sheetName}`);
-      if (!response.ok) {
-        throw new ApiError(`HTTP error! status: ${response.status}`, response.status);
+    const key = `fetchData-${sheetName}`;
+    return dedupeRequest(key, async () => {
+      try {
+        const response = await fetchWithTimeout(`${GAS_URL}?action=fetchData&sheetName=${sheetName}`);
+        if (!response.ok) {
+          throw new ApiError(`HTTP error! status: ${response.status}`, response.status);
+        }
+        const result: ApiResponse<T[]> = await response.json();
+        if (result.error) throw new ApiError(result.error);
+        return result.data || [];
+      } catch (error) {
+        return handleApiError(error);
       }
-      const result: ApiResponse<T[]> = await response.json();
-      if (result.error) throw new ApiError(result.error);
-      return result.data || [];
-    } catch (error) {
-      return handleApiError(error);
+    });
+  },
+
+  fetchMetadata: async (sheetName: 'MedicalRecords' | 'SystemUsers'): Promise<{ lastModified: string; total: number } | null> => {
+    if (!GAS_URL) {
+      throw new ApiError("VITE_GAS_URL environment variable is not defined");
     }
+    const key = `metadata-${sheetName}`;
+    return dedupeRequest(key, async () => {
+      try {
+        const response = await fetchWithTimeout(`${GAS_URL}?action=fetchMetadata&sheetName=${sheetName}`);
+        if (!response.ok) {
+          throw new ApiError(`HTTP error! status: ${response.status}`, response.status);
+        }
+        const result: ApiResponse<{ lastModified: string; total: number }> = await response.json();
+        if (result.error) throw new ApiError(result.error);
+        return result.data || null;
+      } catch (error) {
+        return handleApiError(error);
+      }
+    });
+  },
+
+  fetchRecord: async <T>(sheetName: 'MedicalRecords' | 'SystemUsers', employeeId: string): Promise<T | null> => {
+    if (!GAS_URL) {
+      throw new ApiError("VITE_GAS_URL environment variable is not defined");
+    }
+    const key = `record-${sheetName}-${employeeId}`;
+    return dedupeRequest(key, async () => {
+      try {
+        const response = await fetchWithTimeout(`${GAS_URL}?action=fetchRecord&sheetName=${sheetName}&employeeId=${encodeURIComponent(employeeId)}`);
+        if (!response.ok) {
+          throw new ApiError(`HTTP error! status: ${response.status}`, response.status);
+        }
+        const result: ApiResponse<T> = await response.json();
+        if (result.error) throw new ApiError(result.error);
+        return result.data || null;
+      } catch (error) {
+        return handleApiError(error);
+      }
+    });
   },
 
   saveRow: async (payload: any, action: 'addRow' | 'updateRow', sheetName: 'MedicalRecords' | 'SystemUsers'): Promise<boolean> => {
@@ -108,4 +157,3 @@ export const api = {
     }
   }
 };
-

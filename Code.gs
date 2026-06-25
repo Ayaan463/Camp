@@ -1,4 +1,4 @@
-const SCRIPT_VERSION = "2.0";
+const SCRIPT_VERSION = "3.0";
 const RECORDS_SHEET = "MedicalRecords";
 const USERS_SHEET = "SystemUsers";
 
@@ -37,13 +37,100 @@ function setupHeaders(sheet, headers) {
     sheet.getRange(1, 1, 1, headers.length).setFontWeight("bold");
     sheet.setFrozenRows(1);
   } else {
-    // Automatically append any missing headers (like Pulse)
     const missingHeaders = headers.filter(h => !currentHeaders.includes(h));
     if (missingHeaders.length > 0) {
       sheet.getRange(1, lastCol + 1, 1, missingHeaders.length).setValues([missingHeaders]);
       sheet.getRange(1, lastCol + 1, 1, missingHeaders.length).setFontWeight("bold");
     }
   }
+}
+
+// Generates a stable and unique version key representing sheet contents
+function getSheetVersion(sheet) {
+  const cache = CacheService.getScriptCache();
+  const cachedVer = cache.get("last_modified_" + sheet.getName());
+  if (cachedVer) return cachedVer;
+  
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return "empty-1";
+  
+  const lastRowData = sheet.getRange(lastRow, 1, 1, Math.min(sheet.getLastColumn(), 30)).getValues()[0];
+  const verString = lastRow + "-" + (lastRowData.join("|").substring(0, 100).replace(/\s+/g, ""));
+  return verString;
+}
+
+// Inverted index for O(1) row lookups cached in CacheService
+function getEmployeeIndex(sheet) {
+  const sheetName = sheet.getName();
+  const cache = CacheService.getScriptCache();
+  const cacheKey = "index_" + sheetName;
+  const cached = cache.get(cacheKey);
+  if (cached) {
+    try {
+      return JSON.parse(cached);
+    } catch(e) {}
+  }
+  
+  const indexMap = {};
+  const lastRow = sheet.getLastRow();
+  if (lastRow > 1) {
+    const dataRange = sheet.getDataRange().getValues();
+    const headers = dataRange[0] || [];
+    const normalizeString = function(str) { return String(str || "").trim().toLowerCase(); };
+    const normalizeHeader = function(h) { return normalizeString(h).replace(/\s+/g, ""); };
+    const empIdColIdx = headers.map(normalizeHeader).indexOf("employeeid");
+    
+    if (empIdColIdx > -1) {
+      for (let i = 1; i < dataRange.length; i++) {
+        const empId = normalizeString(dataRange[i][empIdColIdx]);
+        if (empId) {
+          indexMap[empId] = i + 1;
+        }
+      }
+    }
+  }
+  
+  try {
+    cache.put(cacheKey, JSON.stringify(indexMap), 600);
+  } catch(e) {
+    console.warn("Index cache limit exceeded:", e.message);
+  }
+  return indexMap;
+}
+
+// Efficient row lookups using CacheService index and targeted columns
+function findRowIndex(sheet, employeeId, slNo, headers, normalizedHeaders) {
+  const normalizeString = function(str) { return String(str || "").trim().toLowerCase(); };
+  const empIdColIdx = normalizedHeaders.indexOf("employeeid");
+  const slNoColIdx = normalizedHeaders.indexOf("slno");
+  
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return -1;
+
+  const indexMap = getEmployeeIndex(sheet);
+  if (employeeId && indexMap[normalizeString(employeeId)]) {
+    return indexMap[normalizeString(employeeId)];
+  }
+
+  if (empIdColIdx > -1 && employeeId) {
+    const empIds = sheet.getRange(2, empIdColIdx + 1, lastRow - 1, 1).getValues();
+    for (let i = 0; i < empIds.length; i++) {
+      if (normalizeString(empIds[i][0]) === normalizeString(employeeId)) {
+        return i + 2;
+      }
+    }
+  }
+
+  if (slNoColIdx > -1 && slNo) {
+    const slNos = sheet.getRange(2, slNoColIdx + 1, lastRow - 1, 1).getValues();
+    for (let i = 0; i < slNos.length; i++) {
+      if (normalizeString(slNos[i][0]) === normalizeString(slNo)) {
+        return i + 2;
+      }
+    }
+  }
+
+  return -1;
 }
 
 function doPost(e) {
@@ -101,6 +188,30 @@ function doGet(e) {
       });
       
       return buildResponse({ data: json }, 200);
+    } else if (action === "fetchMetadata") {
+      const total = Math.max(0, sheet.getLastRow() - 1);
+      const lastModified = getSheetVersion(sheet);
+      return buildResponse({ data: { lastModified: lastModified, total: total } }, 200);
+    } else if (action === "fetchRecord") {
+      const employeeId = e.parameter.employeeId;
+      if (!employeeId) return buildResponse({ error: "Missing employeeId" }, 400);
+      
+      const headers = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), 1)).getValues()[0] || [];
+      const normalizeString = function(str) { return String(str || "").trim().toLowerCase(); };
+      const normalizeHeader = function(h) { return normalizeString(h).replace(/\s+/g, ""); };
+      const normalizedHeaders = headers.map(normalizeHeader);
+      
+      const rowIndex = findRowIndex(sheet, employeeId, "", headers, normalizedHeaders);
+      if (rowIndex > -1) {
+        const row = sheet.getRange(rowIndex, 1, 1, headers.length).getValues()[0];
+        const obj = {};
+        headers.forEach((header, index) => {
+          obj[header] = row[index] !== undefined ? row[index] : "";
+        });
+        return buildResponse({ data: obj }, 200);
+      } else {
+        return buildResponse({ data: null }, 200);
+      }
     } else {
       return buildResponse({ error: "Invalid GET action" }, 400);
     }
@@ -110,21 +221,18 @@ function doGet(e) {
 }
 
 function handleSaveRow(sheet, payload) {
-  const lock = LockService.getScriptLock();
+  // Use document lock to allow multiple documents to run in parallel, reducing contention
+  const lock = LockService.getDocumentLock();
   try {
-    lock.waitLock(15000);
+    lock.waitLock(10000);
 
-    const dataRange = sheet.getDataRange().getValues();
-    const headers = dataRange[0] || [];
+    const lastCol = Math.max(sheet.getLastColumn(), 1);
+    const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0] || [];
     
     const normalizeString = str => String(str || "").trim().toLowerCase();
     const normalizeHeader = h => normalizeString(h).replace(/\s+/g, "");
     
     const normalizedHeaders = headers.map(normalizeHeader);
-    const employeeIdIndex = normalizedHeaders.indexOf("employeeid");
-    const slNoIndex = normalizedHeaders.indexOf("slno");
-    
-    let rowIndexToUpdate = -1;
     
     const normalizedPayload = {};
     for (let key in payload) {
@@ -133,13 +241,12 @@ function handleSaveRow(sheet, payload) {
       }
     }
     
-    // Check and dynamically add missing headers
+    // Dynamically append any missing headers
     const missingKeys = Object.keys(normalizedPayload).filter(key => 
       key !== "timestamp" && !normalizedHeaders.includes(key)
     );
 
     if (missingKeys.length > 0) {
-      const lastCol = headers.length;
       const headerMap = {};
       for (let originalKey in payload) {
         headerMap[normalizeHeader(originalKey)] = originalKey;
@@ -158,42 +265,20 @@ function handleSaveRow(sheet, payload) {
     const targetEmployeeId = normalizedPayload["employeeid"] ? normalizeString(normalizedPayload["employeeid"]) : "";
     const targetSlNo = normalizedPayload["slno"] ? normalizeString(normalizedPayload["slno"]) : "";
 
-    // 1. Primary Lookup: Search by unique EmployeeID
-    if (employeeIdIndex > -1 && targetEmployeeId) {
-      for (let i = 1; i < dataRange.length; i++) {
-        if (normalizeString(dataRange[i][employeeIdIndex]) === targetEmployeeId) {
-          rowIndexToUpdate = i + 1;
-          break;
-        }
-      }
-    }
-
-    // 2. Secondary Lookup Fallback: Search by SlNo (only if not found by EmployeeID)
-    if (rowIndexToUpdate === -1 && slNoIndex > -1 && targetSlNo) {
-      for (let i = 1; i < dataRange.length; i++) {
-        const rowEmployeeId = employeeIdIndex > -1 ? normalizeString(dataRange[i][employeeIdIndex]) : "";
-        // Only match by SlNo if the row has no EmployeeID or it matches our target ID
-        if (normalizeString(dataRange[i][slNoIndex]) === targetSlNo) {
-          if (!rowEmployeeId || rowEmployeeId === targetEmployeeId) {
-            rowIndexToUpdate = i + 1;
-            break;
-          }
-        }
-      }
-    }
-
-    // Log exact payload reaching backend and selected row
-    console.log("handleSaveRow payload reaching backend:", JSON.stringify(payload));
-    if (rowIndexToUpdate > -1) {
-      console.log("Row selected for update:", rowIndexToUpdate, "for EmployeeID:", targetEmployeeId);
-    } else {
-      console.log("No matching row found. Appending new record.");
-    }
+    // O(1) indexed row search
+    const rowIndexToUpdate = findRowIndex(sheet, targetEmployeeId, targetSlNo, headers, normalizedHeaders);
     
     normalizedPayload["timestamp"] = new Date().toISOString();
     
+    // Invalidate local index and version keys in CacheService
+    const cache = CacheService.getScriptCache();
+    cache.remove("index_" + sheet.getName());
+    const newVersion = new Date().getTime().toString(36) + "-" + Math.random().toString(36).substring(2, 5);
+    cache.put("last_modified_" + sheet.getName(), newVersion, 21600);
+
     if (rowIndexToUpdate > -1) {
-      const existingRow = dataRange[rowIndexToUpdate - 1];
+      // Read ONLY the existing row instead of the full sheet data range
+      const existingRow = sheet.getRange(rowIndexToUpdate, 1, 1, headers.length).getValues()[0] || [];
       const newRow = existingRow.map((existingVal, index) => {
         const headerNorm = normalizedHeaders[index];
         if (normalizedPayload.hasOwnProperty(headerNorm)) {
@@ -202,7 +287,6 @@ function handleSaveRow(sheet, payload) {
         return existingVal;
       });
       
-      // If header count increased, pad the row with empty strings
       while (newRow.length < headers.length) {
         newRow.push("");
       }
