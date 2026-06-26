@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import type { CameraDevice } from 'html5-qrcode';
-import { Camera, X, AlertCircle, RefreshCw } from 'lucide-react';
+import { Camera, X, AlertCircle, RefreshCw, Zap, ZapOff } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface BarcodeScannerModalProps {
@@ -10,6 +10,8 @@ interface BarcodeScannerModalProps {
   onScanSuccess: (decodedText: string) => void;
   fieldName: string;
 }
+
+const isBarcodeDetectorSupported = typeof window !== 'undefined' && 'BarcodeDetector' in window;
 
 export default function BarcodeScannerModal({ isOpen, onClose, onScanSuccess, fieldName }: BarcodeScannerModalProps) {
   const [cameras, setCameras] = useState<CameraDevice[]>([]);
@@ -20,19 +22,65 @@ export default function BarcodeScannerModal({ isOpen, onClose, onScanSuccess, fi
   const [scanSuccess, setScanSuccess] = useState<boolean>(false);
   const [scannedValue, setScannedValue] = useState<string>('');
   
+  // Advanced WebRTC Controls & Diagnostics
+  const [isTorchSupported, setIsTorchSupported] = useState<boolean>(false);
+  const [isTorchOn, setIsTorchOn] = useState<boolean>(false);
+  const [debugLogs, setDebugLogs] = useState<string[]>([]);
+  const [showDiagnostics, setShowDiagnostics] = useState<boolean>(false);
+
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const localStreamRef = useRef<MediaStream | null>(null);
+  const nativeScanLoopIdRef = useRef<number | null>(null);
+  const nativeCallbackIdRef = useRef<number | null>(null);
+
   const html5QrCodeRef = useRef<Html5Qrcode | null>(null);
   const hintTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const startTimeRef = useRef<number>(0);
+  const firstDecodeAttemptTimeRef = useRef<number>(0);
   const scannerId = "barcode-scanner-viewport";
 
+  const addLog = (msg: string) => {
+    console.log(`[BarcodeScanner] ${msg}`);
+    setDebugLogs(prev => [...prev, `[${new Date().toLocaleTimeString()}] ${msg}`].slice(-40));
+  };
+
   const stopScanner = async (): Promise<void> => {
+    addLog("Releasing camera stream tracks & decoder loops...");
     if (hintTimeoutRef.current) {
       clearTimeout(hintTimeoutRef.current);
       hintTimeoutRef.current = null;
     }
     setShowHint(false);
+
+    // 1. Terminate Native scan loop
+    if (nativeScanLoopIdRef.current) {
+      cancelAnimationFrame(nativeScanLoopIdRef.current);
+      nativeScanLoopIdRef.current = null;
+    }
+    if (nativeCallbackIdRef.current && videoRef.current && (videoRef.current as any).cancelVideoFrameCallback) {
+      (videoRef.current as any).cancelVideoFrameCallback(nativeCallbackIdRef.current);
+      nativeCallbackIdRef.current = null;
+    }
+
+    // 2. Terminate WebRTC native media tracks
+    if (localStreamRef.current) {
+      localStreamRef.current.getTracks().forEach(track => {
+        track.stop();
+        addLog(`Camera source stopped: "${track.label}"`);
+      });
+      localStreamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setIsTorchOn(false);
+    setIsTorchSupported(false);
+
+    // 3. Stop fallback html5-qrcode
     if (html5QrCodeRef.current && html5QrCodeRef.current.isScanning) {
       try {
         await html5QrCodeRef.current.stop();
+        addLog("Stopped fallback html5-qrcode scanner.");
       } catch (err) {
         console.error("Failed to stop html5-qrcode scanner:", err);
       }
@@ -40,24 +88,179 @@ export default function BarcodeScannerModal({ isOpen, onClose, onScanSuccess, fi
     setIsScannerActive(false);
   };
 
-  const startScanner = async (cameraId: string) => {
+  const startNativeScanner = async (cameraId: string) => {
     setError(null);
     setIsScannerActive(false);
     setShowHint(false);
     setScanSuccess(false);
+    startTimeRef.current = Date.now();
+    firstDecodeAttemptTimeRef.current = 0;
 
-    // Make sure we stop any active scanning
     await stopScanner();
+    addLog("Initializing native BarcodeDetector engine...");
 
-    // Check if the container is still in the DOM
-    const container = document.getElementById(scannerId);
-    if (!container) {
-      console.warn("Scanner container DOM element not found, rescheduling start");
+    const videoElement = videoRef.current;
+    if (!videoElement) {
+      addLog("DOM Error: Reference to video element not found.");
+      setError("Video initialization placeholder missing. Please reload.");
       return;
     }
 
     try {
-      // Create Html5Qrcode instance specifying ONLY the requested formats for optimized speed & reliability
+      // Build constraints
+      const constraints: MediaStreamConstraints = {
+        video: {
+          deviceId: cameraId ? { exact: cameraId } : undefined,
+          facingMode: cameraId ? undefined : "environment",
+          width: { ideal: 1920, min: 1280 },
+          height: { ideal: 1080, min: 720 },
+          frameRate: { ideal: 30, min: 20 },
+        }
+      };
+
+      addLog(`Requesting camera feed. Constraints: ${JSON.stringify(constraints.video)}`);
+      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      localStreamRef.current = stream;
+      videoElement.srcObject = stream;
+
+      const track = stream.getVideoTracks()[0];
+      addLog(`Video stream bound to track: "${track.label}"`);
+
+      // Query Capabilities
+      let capabilities: any = {};
+      if (track.getCapabilities) {
+        capabilities = track.getCapabilities() as any;
+        addLog(`Camera capabilities: ${JSON.stringify(capabilities)}`);
+      }
+      
+      const settings = track.getSettings();
+      addLog(`Camera settings: Resolution=${settings.width}x${settings.height}, FPS=${settings.frameRate}`);
+
+      // Apply focus & exposure constraints
+      const constraintsToApply: any = {};
+      if (capabilities.focusMode && capabilities.focusMode.includes('continuous')) {
+        constraintsToApply.focusMode = 'continuous';
+        constraintsToApply.advanced = [{ focusMode: 'continuous' }];
+        addLog("Autofocus mode locked to: continuous.");
+      } else {
+        addLog("Autofocus Mode: Default (continuous focus not supported natively by this track).");
+      }
+
+      if (capabilities.exposureMode && capabilities.exposureMode.includes('continuous')) {
+        constraintsToApply.exposureMode = 'continuous';
+      }
+      if (capabilities.whiteBalanceMode && capabilities.whiteBalanceMode.includes('continuous')) {
+        constraintsToApply.whiteBalanceMode = 'continuous';
+      }
+
+      if (capabilities.torch) {
+        setIsTorchSupported(true);
+        addLog("Flashlight/Torch is supported on this camera sensor.");
+      }
+
+      if (Object.keys(constraintsToApply).length > 0) {
+        try {
+          await track.applyConstraints(constraintsToApply);
+          addLog("Autofocus and exposure constraints applied successfully.");
+        } catch (cErr: any) {
+          addLog(`Autofocus constraints failed to apply: ${cErr.message}`);
+        }
+      }
+
+      // Setup BarcodeDetector
+      addLog("Initializing BarcodeDetector instance...");
+      const BarcodeDetectorClass = (window as any).BarcodeDetector;
+      const supportedFormats = await BarcodeDetectorClass.getSupportedFormats();
+      addLog(`Device supported formats: ${JSON.stringify(supportedFormats)}`);
+
+      const targets = ['code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'qr_code'];
+      const activeFormats = targets.filter(f => supportedFormats.includes(f));
+      addLog(`Configured formats: ${JSON.stringify(activeFormats)}`);
+
+      const detector = new BarcodeDetectorClass({ formats: activeFormats });
+      addLog(`BarcodeDetector active. Ready in ${Date.now() - startTimeRef.current}ms.`);
+
+      setIsScannerActive(true);
+
+      hintTimeoutRef.current = setTimeout(() => {
+        setShowHint(true);
+      }, 4000);
+
+      // Scan Loop
+      const scanLoop = async () => {
+        if (!localStreamRef.current) return; // Released
+
+        if (videoElement.readyState >= 2) {
+          if (firstDecodeAttemptTimeRef.current === 0) {
+            firstDecodeAttemptTimeRef.current = Date.now();
+            addLog(`Decoder processing started: frame decode loop active after ${firstDecodeAttemptTimeRef.current - startTimeRef.current}ms.`);
+          }
+
+          try {
+            const barcodes = await detector.detect(videoElement);
+            if (barcodes.length > 0) {
+              const value = barcodes[0].rawValue;
+              if (value && value.trim()) {
+                addLog(`Decoded barcode: "${value}" in ${Date.now() - startTimeRef.current}ms.`);
+                
+                if (hintTimeoutRef.current) clearTimeout(hintTimeoutRef.current);
+                setScanSuccess(true);
+                setScannedValue(value.trim());
+
+                setTimeout(() => {
+                  stopScanner().then(() => {
+                    onScanSuccess(value.trim());
+                    onClose();
+                  });
+                }, 700);
+                return;
+              }
+            }
+          } catch (detErr: any) {
+            if (Math.random() < 0.05) {
+              addLog(`Frame scan warning: ${detErr.message || detErr}`);
+            }
+          }
+        }
+
+        // Setup next frame scan
+        if ((videoElement as any).requestVideoFrameCallback) {
+          nativeCallbackIdRef.current = (videoElement as any).requestVideoFrameCallback(scanLoop);
+        } else {
+          nativeScanLoopIdRef.current = requestAnimationFrame(scanLoop);
+        }
+      };
+
+      if ((videoElement as any).requestVideoFrameCallback) {
+        nativeCallbackIdRef.current = (videoElement as any).requestVideoFrameCallback(scanLoop);
+      } else {
+        scanLoop();
+      }
+
+    } catch (err: any) {
+      addLog(`Camera start failure: ${err.message || String(err)}`);
+      setError(`Failed to access camera source: ${err.message || String(err)}`);
+    }
+  };
+
+  const startFallbackScanner = async (cameraId: string) => {
+    setError(null);
+    setIsScannerActive(false);
+    setShowHint(false);
+    setScanSuccess(false);
+    startTimeRef.current = Date.now();
+
+    await stopScanner();
+    addLog("Initializing html5-qrcode fallback scanner...");
+
+    const container = document.getElementById(scannerId);
+    if (!container) {
+      addLog("Container DOM element missing.");
+      setError("Scanner placeholder viewport missing.");
+      return;
+    }
+
+    try {
       const scanner = new Html5Qrcode(scannerId, {
         formatsToSupport: [
           Html5QrcodeSupportedFormats.QR_CODE,
@@ -75,30 +278,26 @@ export default function BarcodeScannerModal({ isOpen, onClose, onScanSuccess, fi
       await scanner.start(
         cameraId,
         {
-          fps: 24, // Widescreen smooth rendering
+          fps: 24,
           qrbox: (width, height) => {
-            // Significantly larger viewport/scanning box for easy alignment
             const boxWidth = Math.min(Math.floor(width * 0.85), 480);
             const boxHeight = Math.min(Math.floor(height * 0.55), 180);
             return { width: boxWidth, height: boxHeight };
           },
-          aspectRatio: 1.777778, // Widescreen 16:9
+          aspectRatio: 1.777778, // 16:9
           videoConstraints: {
-            // High-resolution camera feed constraints
-            width: { ideal: 1920 },
-            height: { ideal: 1080 },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
             facingMode: "environment"
           }
         },
         (decodedText) => {
           if (decodedText && decodedText.trim()) {
-            if (hintTimeoutRef.current) {
-              clearTimeout(hintTimeoutRef.current);
-            }
+            addLog(`Fallback match! value: "${decodedText.trim()}"`);
+            if (hintTimeoutRef.current) clearTimeout(hintTimeoutRef.current);
             setScanSuccess(true);
             setScannedValue(decodedText.trim());
             
-            // Failsafe screen release and completion after brief visual success tick
             setTimeout(() => {
               stopScanner().then(() => {
                 onScanSuccess(decodedText.trim());
@@ -108,59 +307,69 @@ export default function BarcodeScannerModal({ isOpen, onClose, onScanSuccess, fi
           }
         },
         () => {
-          // Ignore frame scan failures
+          // Ignore verbose scanner output
         }
       );
       
       setIsScannerActive(true);
+      addLog("html5-qrcode fallback decoder engine ready.");
 
-      // Trigger user suggestion hint if scanning takes more than 4 seconds
       hintTimeoutRef.current = setTimeout(() => {
         setShowHint(true);
       }, 4000);
 
-      // Dynamically lock camera continuous autofocus/exposure/white balance
+      // Lock autofocus on fallback
       try {
         const capabilities = scanner.getRunningTrackCapabilities() as any;
         const constraintsToApply: any = {};
-        
-        if (capabilities.focusMode && capabilities.focusMode.includes('continuous')) {
-          constraintsToApply.focusMode = 'continuous';
-          constraintsToApply.advanced = [{ focusMode: 'continuous' }];
+        if (capabilities.focusMode && capabilities.focusMode.includes("continuous")) {
+          constraintsToApply.focusMode = "continuous";
+          constraintsToApply.advanced = [{ focusMode: "continuous" }];
         }
-        if (capabilities.exposureMode && capabilities.exposureMode.includes('continuous')) {
-          constraintsToApply.exposureMode = 'continuous';
-        }
-        if (capabilities.whiteBalanceMode && capabilities.whiteBalanceMode.includes('continuous')) {
-          constraintsToApply.whiteBalanceMode = 'continuous';
-        }
-
         if (Object.keys(constraintsToApply).length > 0) {
           await scanner.applyVideoConstraints(constraintsToApply);
-          console.log("Locked camera track settings successfully:", constraintsToApply);
+          addLog("Autofocus settings applied on fallback track.");
         }
       } catch (trackErr) {
-        console.warn("Track properties autofocus lock skipped:", trackErr);
+        // Safe to ignore fallback constraint warnings
       }
 
     } catch (err: any) {
-      console.error("Failed to start html5-qrcode scanner:", err);
-      const errMsg = err.message || String(err);
-      if (errMsg.includes("NotReadableError") || errMsg.includes("in use") || errMsg.includes("Could not start video source")) {
-        setError("Camera is already in use by another tab or app. Please close other apps and try again.");
-      } else if (errMsg.includes("Permission") || errMsg.includes("NotAllowedError")) {
-        setError("Camera permission denied. Please enable camera permission in your browser settings.");
-      } else {
-        setError(`Failed to start camera: ${errMsg}`);
-      }
+      addLog(`Fallback scanner setup failed: ${err.message || String(err)}`);
+      setError(`Fallback scanner error: ${err.message || String(err)}`);
+    }
+  };
+
+  const startScanner = async (cameraId: string) => {
+    if (isBarcodeDetectorSupported) {
+      await startNativeScanner(cameraId);
+    } else {
+      await startFallbackScanner(cameraId);
+    }
+  };
+
+  const toggleTorch = async () => {
+    if (!localStreamRef.current) return;
+    const track = localStreamRef.current.getVideoTracks()[0];
+    try {
+      const nextTorch = !isTorchOn;
+      addLog(`Toggling hardware camera torch: ${nextTorch ? 'ON' : 'OFF'}`);
+      await track.applyConstraints({
+        advanced: [{ torch: nextTorch }]
+      } as any);
+      setIsTorchOn(nextTorch);
+    } catch (e: any) {
+      addLog(`Flashlight toggle error: ${e.message}`);
     }
   };
 
   useEffect(() => {
     if (!isOpen) return;
 
+    addLog(`Scanner loaded. Context: secure=${window.isSecureContext}, BarcodeDetector=${isBarcodeDetectorSupported}`);
+
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setError("Your browser does not support webcam access. Please use Chrome, Safari, Edge, or Firefox.");
+      setError("Your browser context does not support camera access. Make sure HTTPS is enabled.");
       return;
     }
 
@@ -168,27 +377,31 @@ export default function BarcodeScannerModal({ isOpen, onClose, onScanSuccess, fi
       .then((devices) => {
         if (devices && devices.length > 0) {
           setCameras(devices);
+          addLog(`Identified ${devices.length} capture devices.`);
+          devices.forEach((d, i) => addLog(`Device ${i+1}: label="${d.label}", id="${d.id}"`));
           
-          // Select back camera or environment camera if available
           const backCam = devices.find(d => 
             d.label.toLowerCase().includes('back') || 
             d.label.toLowerCase().includes('environment') || 
             d.label.toLowerCase().includes('rear')
           );
-          setSelectedCameraId(backCam ? backCam.id : devices[0].id);
+          
+          const defaultId = backCam ? backCam.id : devices[0].id;
+          addLog(`Setting default camera input to ID: "${defaultId}"`);
+          setSelectedCameraId(defaultId);
         } else {
-          setError("No cameras found on this device.");
+          setError("No video devices detected on this hardware.");
+          addLog("Video hardware query returned 0 devices.");
         }
       })
       .catch((err: any) => {
-        console.error("Failed to get video devices:", err);
+        console.error("Camera query failed:", err);
+        addLog(`Camera query failed: ${err.message || String(err)}`);
         const errMsg = err.message || String(err);
         if (errMsg.includes("Permission") || errMsg.includes("NotAllowedError")) {
-          setError("Camera permission denied. Please allow access when prompted or check browser settings.");
-        } else if (errMsg.includes("Requested device not found") || errMsg.includes("DevicesNotFoundError")) {
-          setError("No camera found on this device.");
+          setError("Camera permission denied. Please allow access in browser site settings.");
         } else {
-          setError(`Camera setup error: ${errMsg}`);
+          setError(`Media device check error: ${errMsg}`);
         }
       });
 
@@ -199,7 +412,6 @@ export default function BarcodeScannerModal({ isOpen, onClose, onScanSuccess, fi
 
   useEffect(() => {
     if (selectedCameraId && isOpen) {
-      // Small timeout to guarantee DOM has painted container
       const timer = setTimeout(() => {
         startScanner(selectedCameraId);
       }, 100);
@@ -226,15 +438,33 @@ export default function BarcodeScannerModal({ isOpen, onClose, onScanSuccess, fi
                 Scan Barcode for <span className="text-teal-600 font-bold">{fieldName}</span>
               </h3>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                stopScanner().then(() => onClose());
-              }}
-              className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            
+            <div className="flex items-center gap-3">
+              {isTorchSupported && (
+                <button
+                  type="button"
+                  onClick={toggleTorch}
+                  className={`p-1.5 rounded-lg transition-colors flex items-center justify-center border shadow-sm ${
+                    isTorchOn 
+                      ? 'bg-amber-100 text-amber-600 border-amber-200' 
+                      : 'bg-white border-slate-200 text-slate-400 hover:text-slate-600 hover:bg-slate-50'
+                  }`}
+                  title={isTorchOn ? "Turn Flashlight OFF" : "Turn Flashlight ON"}
+                >
+                  {isTorchOn ? <Zap className="w-4 h-4 fill-amber-500 text-amber-500" /> : <ZapOff className="w-4 h-4" />}
+                </button>
+              )}
+              
+              <button
+                type="button"
+                onClick={() => {
+                  stopScanner().then(() => onClose());
+                }}
+                className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
           </div>
 
           {/* Scanner Viewport */}
@@ -261,8 +491,17 @@ export default function BarcodeScannerModal({ isOpen, onClose, onScanSuccess, fi
             `}</style>
 
             <div className="relative w-full aspect-video bg-slate-950 rounded-xl overflow-hidden shadow-inner flex items-center justify-center border border-slate-900">
-              {/* Scan box frame (always present when active) */}
-              <div id={scannerId} className="w-full h-full" />
+              {isBarcodeDetectorSupported ? (
+                <video
+                  ref={videoRef}
+                  className="w-full h-full object-cover rounded-xl"
+                  autoPlay
+                  playsInline
+                  muted
+                />
+              ) : (
+                <div id={scannerId} className="w-full h-full" />
+              )}
 
               {/* Targeting Overlay */}
               {isScannerActive && !error && !scanSuccess && (
@@ -288,7 +527,7 @@ export default function BarcodeScannerModal({ isOpen, onClose, onScanSuccess, fi
                     animate={{ scale: 1, opacity: 1 }}
                     className="flex flex-col items-center gap-2"
                   >
-                    <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mb-2 shadow-lg">
+                    <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mb-2 shadow-lg animate-bounce">
                       <svg className="w-10 h-10 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                       </svg>
@@ -376,6 +615,31 @@ export default function BarcodeScannerModal({ isOpen, onClose, onScanSuccess, fi
                 )}
               </div>
             )}
+
+            {/* Diagnostics Console */}
+            <div className="border-t border-slate-100 pt-3">
+              <button
+                type="button"
+                onClick={() => setShowDiagnostics(!showDiagnostics)}
+                className="text-xs font-semibold text-teal-600 hover:text-teal-700 flex items-center gap-1 focus:outline-none"
+              >
+                {showDiagnostics ? 'Hide System Diagnostics' : 'Show System Diagnostics'}
+              </button>
+              
+              {showDiagnostics && (
+                <div className="mt-2 p-2.5 bg-slate-950 rounded-xl text-[10px] font-mono text-slate-300 max-h-40 overflow-y-auto custom-scrollbar border border-slate-900 shadow-inner">
+                  {debugLogs.length === 0 ? (
+                    <span className="text-slate-500">No logs generated yet.</span>
+                  ) : (
+                    debugLogs.map((log, idx) => (
+                      <div key={idx} className="leading-relaxed border-b border-slate-900/50 pb-0.5 last:border-b-0">
+                        {log}
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
 
             {/* Action buttons */}
             <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
