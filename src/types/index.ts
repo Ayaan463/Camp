@@ -13,6 +13,8 @@ export interface Employee {
   Department?: string;
   Age?: string;
   Gender?: string;
+  EDTA?: string;
+  Clotted?: string;
   Email: string;
   UpdatedBy?: string;
   BloodTest?: string;

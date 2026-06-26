@@ -9,6 +9,8 @@ export interface ValidationErrors {
   BP?: string;
   EmployeeID?: string;
   FullName?: string;
+  EDTA?: string;
+  Clotted?: string;
 }
 
 export function useFormValidation() {

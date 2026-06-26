@@ -1,15 +1,31 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { Employee } from '../../types';
+import { ScanBarcode } from 'lucide-react';
+import BarcodeScannerModal from '../BarcodeScannerModal';
 
 interface ProfileSectionProps {
   formData: Partial<Employee>;
-  errors: { Age?: string; EmployeeID?: string; FullName?: string };
+  errors: { Age?: string; EmployeeID?: string; FullName?: string; EDTA?: string; Clotted?: string };
   onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
   isAdmin?: boolean;
   isNew?: boolean;
 }
 
 export default function ProfileSection({ formData, errors, onChange, isAdmin, isNew }: ProfileSectionProps) {
+  const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [activeFieldName, setActiveFieldName] = useState<'EDTA' | 'Clotted' | ''>('');
+
+  const handleScanSuccess = (decodedText: string) => {
+    if (activeFieldName) {
+      onChange({
+        target: {
+          name: activeFieldName,
+          value: decodedText
+        }
+      } as React.ChangeEvent<HTMLInputElement>);
+    }
+  };
+
   return (
     <section>
       <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-4 border-b pb-2">Employee Profile</h3>
@@ -95,7 +111,64 @@ export default function ProfileSection({ formData, errors, onChange, isAdmin, is
             <option value="Other">Other</option>
           </select>
         </div>
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1">EDTA</label>
+          <div className="flex gap-2">
+            <input 
+              type="text" 
+              name="EDTA" 
+              value={formData.EDTA || ''} 
+              onChange={onChange} 
+              className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" 
+              placeholder="Scan or type EDTA barcode" 
+            />
+            <button 
+              type="button" 
+              onClick={() => {
+                setActiveFieldName('EDTA');
+                setIsScannerOpen(true);
+              }}
+              className="p-2.5 border border-slate-200 rounded-lg hover:bg-slate-50 hover:text-teal-600 transition-colors flex items-center justify-center text-slate-400 shrink-0 shadow-sm"
+              title="Scan EDTA Barcode"
+            >
+              <ScanBarcode className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1">Clotted</label>
+          <div className="flex gap-2">
+            <input 
+              type="text" 
+              name="Clotted" 
+              value={formData.Clotted || ''} 
+              onChange={onChange} 
+              className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500" 
+              placeholder="Scan or type Clotted barcode" 
+            />
+            <button 
+              type="button" 
+              onClick={() => {
+                setActiveFieldName('Clotted');
+                setIsScannerOpen(true);
+              }}
+              className="p-2.5 border border-slate-200 rounded-lg hover:bg-slate-50 hover:text-teal-600 transition-colors flex items-center justify-center text-slate-400 shrink-0 shadow-sm"
+              title="Scan Clotted Barcode"
+            >
+              <ScanBarcode className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
       </div>
+
+      {isScannerOpen && (
+        <BarcodeScannerModal
+          isOpen={isScannerOpen}
+          onClose={() => setIsScannerOpen(false)}
+          onScanSuccess={handleScanSuccess}
+          fieldName={activeFieldName}
+        />
+      )}
     </section>
   );
 }
